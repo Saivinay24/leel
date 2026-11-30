@@ -1,0 +1,47 @@
+# Publish site/ to GitHub Pages.
+#
+# WHY A WORKFLOW AND NOT THE PAGES SETTING. Pages can serve a branch root or
+# /docs, and neither is right here: the root is the Python package and /docs is
+# markdown written for people reading the repository. Putting the landing page
+# in either one means the other's files are published too. An upload step lets
+# site/ be exactly what ships and nothing else.
+#
+# Before this does anything: Settings -> Pages -> Source -> GitHub Actions.
+name: site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/site.yml"
+  # So the page can be republished without a commit -- useful the first time,
+  # when the only change is turning Pages on.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time, and a newer push wins. `cancel-in-progress: false`
+# because cancelling a half-finished deploy can leave the site on the previous
+# build with no indication why.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

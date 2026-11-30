@@ -1,0 +1,72 @@
+name: Bug report
+description: Something behaves differently than documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste your real vault.** This project stores personal
+        information, and issues are public. Reproduce against
+        `examples/vault/` (the fictional demo persona) wherever you can, and
+        redact anything personal that has to appear.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you ran, and what it did instead of what you expected.
+      placeholder: |
+        $ python3 -m leel recall "why did the demo slip"
+        ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: input
+    id: verify
+    attributes:
+      label: Does `python3 -m leel verify` still pass?
+      description: Paste the final RESULT line, and the first failing check if any.
+      placeholder: "RESULT: 37/37 checks passed"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Python version and OS
+      placeholder: "3.12.4, macOS 15.1"
+    validations:
+      required: true
+
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: Output of `git rev-parse --short HEAD`.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: vault
+    attributes:
+      label: Which vault were you running against?
+      options:
+        - examples/vault (the demo persona)
+        - my own vault
+        - a throwaway vault via MEM_DIR
+    validations:
+      required: true
+
+  - type: input
+    id: extractor
+    attributes:
+      label: Extractor
+      description: The value of MEM_EXTRACTOR_CMD, or "default" for `claude -p`. Not applicable if the bug is in retrieval or the hooks.
+      placeholder: default

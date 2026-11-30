@@ -1,0 +1,77 @@
+{
+ "_note": "Candidates for `leel onboard --fixture`, so the onboarding path runs end to end with no model configured. `source` holds verbatim spans copied out of tools/example_answers.md; the GROUND check searches it for every quote below. Two candidates are planted failures: one is junk that the REJECT gate must drop, one quotes a sentence that does not exist and the GROUND check must drop. A run that writes four facts and reports those two is the pipeline working, not a mock of it.",
+ "source": "Ines Barros does audio. she joined Tidewright in may and she is the only person whose taste i defer to without arguing first. five months of runway as of july. it was nine before the Coldwater contract went on pause, which is the single fact that governs everything i do this quarter. the demo shipping in october is the first step of that and it is why the slip hurt. when a stranger can play it for ten minutes without me sitting next to them. it never speaks about my mother's health to anyone, and it never gives a shipping date to a publisher on my behalf.",
+ "candidates": [
+  {
+   "kind": "fact",
+   "entity": "Ines Barros",
+   "entity_type": "person",
+   "aliases": ["Ines", "Ines Barros"],
+   "key": "role",
+   "content": "does audio, joined Tidewright in may",
+   "salience": 7,
+   "category": "relationship",
+   "valid_from": "2026-05-02",
+   "provenance": "interview-02-your-people",
+   "quote": "Ines Barros does audio. she joined Tidewright in may"
+  },
+  {
+   "kind": "fact",
+   "entity": "Runway",
+   "entity_type": "goal",
+   "key": "status",
+   "content": "five months of runway as of july, down from nine after the Coldwater contract paused",
+   "salience": 9,
+   "category": "state",
+   "valid_from": "2026-07-01",
+   "provenance": "interview-08-money-and-resources",
+   "quote": "five months of runway as of july"
+  },
+  {
+   "kind": "fact",
+   "entity": "Tidewright",
+   "entity_type": "project",
+   "key": "target",
+   "content": "demo ships in october",
+   "salience": 9,
+   "category": "decision",
+   "valid_from": "2026-07-05",
+   "provenance": "interview-14-future-self-and-goals",
+   "quote": "the demo shipping in october"
+  },
+  {
+   "kind": "fact",
+   "entity": "Shipping Bar",
+   "entity_type": "concept",
+   "key": "definition",
+   "content": "ready is when a stranger can play it for ten minutes unattended",
+   "salience": 8,
+   "category": "preference",
+   "valid_from": "2026-07-26",
+   "provenance": "interview-10-work-rhythms-and-habits",
+   "quote": "when a stranger can play it for ten minutes"
+  },
+  {
+   "kind": "fact",
+   "entity": "Ines Barros",
+   "entity_type": "person",
+   "key": "mood",
+   "content": "we chatted about the weather before the call",
+   "salience": 2,
+   "category": "smalltalk",
+   "provenance": "interview-02-your-people",
+   "quote": "she joined Tidewright in may"
+  },
+  {
+   "kind": "fact",
+   "entity": "Tidewright",
+   "entity_type": "project",
+   "key": "publisher",
+   "content": "signed with a publisher in july",
+   "salience": 9,
+   "category": "fact",
+   "provenance": "interview-14-future-self-and-goals",
+   "quote": "we signed the publisher deal in july"
+  }
+ ]
+}

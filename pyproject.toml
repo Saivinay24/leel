@@ -1,0 +1,90 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# Renamed from Leel to Leel. The `leel` package directory is a thin alias kept so
+# installs from before the rename (hooks running `python3 -m leel hook`, the old
+# app bundle, MCP configs) keep working; the `leel` console script likewise.
+name = "leel"
+version = "0.1.0"
+description = "A model of you that any coding agent can read, plus one window to talk to them all"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = [
+    "agent-memory", "knowledge-graph", "bi-temporal", "provenance",
+    "claude-code", "codex", "gemini-cli", "voice", "llm",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Markup :: Markdown",
+]
+
+# The memory engine has no dependencies and that is a feature, not an accident.
+# It is the half that runs inside somebody's actual conversation, on every
+# message, and a hook that has to import a dependency tree is a hook that can
+# fail in a way the user experiences as their agent being broken.
+dependencies = []
+
+[project.optional-dependencies]
+# The dashboard. aiohttp is genuinely required for it — the window is a local
+# server and the websocket is how a pane's bytes reach the screen.
+voice = [
+    "aiohttp>=3.9",
+    "sounddevice>=0.4",
+    "numpy>=1.24",
+    "onnxruntime>=1.16",
+    "faster-whisper>=1.0",
+    "kokoro-onnx>=0.3",
+    # Phone calls: a WebRTC connection straight from your phone to this Mac.
+    "aiortc>=1.9",
+    # Speech on the GPU (leel/voice/gpu.py), Apple Silicon only. These are what
+    # mlx-whisper and mlx-audio need at runtime; the two themselves are
+    # installed with --no-deps by install.sh, because their declared
+    # dependencies drag in torch, spaCy and transformers (~2 GB) that the
+    # inference path never imports.
+    "mlx>=0.25; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "tiktoken; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "more-itertools; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "numba; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "scipy; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+# Just the window, no microphone: `leel voice --no-voice` still drives sessions
+# by typing. Somebody who wants a session manager should not have to download
+# speech model weights to get one.
+window = ["aiohttp>=3.9"]
+# A real desktop window rather than a browser tab. Used by `leel voice` and by
+# the optional `leel setup-gui` onboarding wizard.
+gui = ["pywebview>=4.0"]
+dev = ["pytest>=7"]
+all = ["leel[voice,gui]"]
+
+[project.scripts]
+leel = "leel.__main__:main"
+# The old name, kept as an alias: prints a one-line note to stderr, then runs leel.
+mem = "mem.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/Saivinay24/leel"
+Issues = "https://github.com/Saivinay24/leel/issues"
+
+[tool.setuptools.packages.find]
+include = ["leel*", "mem*"]
+
+[tool.setuptools.package-data]
+# The UI is the product. Without this, `pip install` ships the Python and
+# silently leaves out every file the window actually renders.
+"leel.voice" = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/vendor/*", "assets/*"]
+"leel.gui" = ["*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

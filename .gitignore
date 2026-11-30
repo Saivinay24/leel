@@ -1,0 +1,43 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+brag-output/
+
+# real-prompt eval data is personal: it lives outside the repo, never here.
+# Everything in that folder but the harness itself.
+eval/real_prompts/*
+!eval/real_prompts/harness.py
+
+# end-to-end benchmark extractor cache (model outputs, re-creatable with --fresh)
+eval/e2e_cache/
+
+# agent and editor state (was only covered by a global ignore on one machine)
+.claude/
+.idea/
+.vscode/
+
+# secrets, logs, local-only lists
+.env
+.env.*
+*.log
+access.jsonl
+private-terms.txt
+
+# build and tool artefacts
+*.egg-info/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+site-out/
+
+# media renders
+*.mp4
+*.mov

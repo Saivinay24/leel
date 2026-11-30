@@ -1,0 +1,1087 @@
+{
+ "date": "2026-07-28",
+ "vault": "vault",
+ "agent_cmd": "claude",
+ "summary": {
+  "questions": 60,
+  "strict_pass_overall": 0.6333333333333333,
+  "strict_pass_answerable": 0.6071428571428571,
+  "evidence_recall_micro": 0.6363636363636364,
+  "abstention_correct": 1.0,
+  "silent_on_answerable": 14,
+  "by_type": {
+   "single-hop": {
+    "n": 30,
+    "strict": 0.7333333333333333,
+    "micro": 0.7647058823529411
+   },
+   "multi-hop": {
+    "n": 6,
+    "strict": 0.5,
+    "micro": 0.5833333333333334
+   },
+   "preference": {
+    "n": 4,
+    "strict": 0.5,
+    "micro": 0.5
+   },
+   "knowledge-update": {
+    "n": 8,
+    "strict": 0.625,
+    "micro": 0.625
+   },
+   "temporal-history": {
+    "n": 6,
+    "strict": 0.16666666666666666,
+    "micro": 0.16666666666666666
+   },
+   "abstention": {
+    "n": 4,
+    "strict": 1.0,
+    "micro": 0.0
+   },
+   "adversarial": {
+    "n": 2,
+    "strict": 0.5,
+    "micro": 0.5
+   }
+  },
+  "by_phrasing": {
+   "lexical": {
+    "n": 27,
+    "strict": 0.8518518518518519,
+    "micro": 0.875
+   },
+   "paraphrase": {
+    "n": 27,
+    "strict": 0.37037037037037035,
+    "micro": 0.40625
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "q01-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what genre is Tidewright and what engine is it built in",
+   "passed": true,
+   "found": [
+    "roguelike deckbuilder",
+    "godot"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "block_chars": 1083,
+   "empty_block": false,
+   "answer": "Tidewright is a roguelike deckbuilder built in Godot 4."
+  },
+  {
+   "id": "q01-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "what sort of game is Tidewright and what is it made with",
+   "passed": true,
+   "found": [
+    "roguelike deckbuilder",
+    "godot"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "block_chars": 769,
+   "empty_block": false,
+   "answer": "Tidewright is a roguelike deckbuilder built in Godot 4, currently being developed for a demo build targeting the October Next Fest window."
+  },
+  {
+   "id": "q02-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the target window for the Tidewright demo",
+   "passed": true,
+   "found": [
+    "october"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 674,
+   "empty_block": false,
+   "answer": "The target window for the Tidewright demo is October, at the October Next Fest window."
+  },
+  {
+   "id": "q02-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "when is the playable slice of Tidewright supposed to come out",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "october"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 1083,
+   "empty_block": false,
+   "answer": "15 September \u2014 Radek Novak at Longshore Games asked for a playable build by that date."
+  },
+  {
+   "id": "q03-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is Ines Barros role on Tidewright",
+   "passed": true,
+   "found": [
+    "audio"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 757,
+   "empty_block": false,
+   "answer": "Ines Barros is the audio designer on Tidewright, responsible for the whole soundscape."
+  },
+  {
+   "id": "q03-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "who is handling sound design for Ines Barros current project",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "audio"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know \u2014 the memory notes are empty, so there's no information about Ines Barros or their project's sound design."
+  },
+  {
+   "id": "q04-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what did Radek Novak ask for",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "15 september"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 1058,
+   "empty_block": false,
+   "answer": "Radek Novak asked for a playable build by September 15."
+  },
+  {
+   "id": "q04-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "what deadline did Radek Novak put on the build he requested",
+   "passed": true,
+   "found": [
+    "15 september"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 1035,
+   "empty_block": false,
+   "answer": "Radek Novak asked for a playable build by 15 September."
+  },
+  {
+   "id": "q05-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the current runway",
+   "passed": true,
+   "found": [
+    "five months"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 709,
+   "empty_block": false,
+   "answer": "Runway is five months, based on savings after the Harbourlight invoice stalled."
+  },
+  {
+   "id": "q05-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "how much financial cushion is left before the runway is gone",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "five months"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q06-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the status of Harbourlight",
+   "passed": true,
+   "found": [
+    "paused"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 824,
+   "empty_block": false,
+   "answer": "Harbourlight is paused \u2014 Coldwater Interactive put it on hold after their milestone slipped, stalling the invoice that was funding Tidewright."
+  },
+  {
+   "id": "q06-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "is the Harbourlight work still going or has it stopped",
+   "passed": true,
+   "found": [
+    "paused"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 788,
+   "empty_block": false,
+   "answer": "Contract work on Harbourlight has stopped, not merely slowed\u2014Coldwater Interactive paused it after their milestone slipped, and Priya Raman (Coldwater's producer) gave early warning of the pause."
+  },
+  {
+   "id": "q07-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what licence is Pipeworks under",
+   "passed": true,
+   "found": [
+    "mit"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 625,
+   "empty_block": false,
+   "answer": "Pipeworks is under the MIT licence."
+  },
+  {
+   "id": "q07-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "on what terms was Pipeworks released to the public",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "mit"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q08-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what are the rungs of the playtest ladder",
+   "passed": true,
+   "found": [
+    "tuesday",
+    "discord"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "block_chars": 734,
+   "empty_block": false,
+   "answer": "The rungs of the playtest ladder are: Mo's Tuesday group, then the Discord, then strangers at arcade night, and a change must survive all three before it counts as real."
+  },
+  {
+   "id": "q08-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "who sees a change on the playtest ladder before it is considered real",
+   "passed": true,
+   "found": [
+    "tuesday",
+    "discord"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "block_chars": 734,
+   "empty_block": false,
+   "answer": "A change is seen by Mo Adeyemi's Tuesday group first, then the Discord, then strangers at arcade night, before it counts as real."
+  },
+  {
+   "id": "q09-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the tide loop",
+   "passed": true,
+   "found": [
+    "cards the player plays"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 848,
+   "empty_block": false,
+   "answer": "The tide loop is the flood mechanic in Tidewright: the tide track fills based on the cards the player plays, so the flood is a consequence of play rather than a fixed timer."
+  },
+  {
+   "id": "q09-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "how does the rising water in the tide loop get driven now",
+   "passed": true,
+   "found": [
+    "cards the player plays"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 848,
+   "empty_block": false,
+   "answer": "The tide track fills based on the cards the player plays \u2014 the flood rises as a consequence of play rather than on a fixed timer."
+  },
+  {
+   "id": "q10-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "is co-op in the Tidewright demo scope",
+   "passed": true,
+   "found": [
+    "solo only"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 523,
+   "empty_block": false,
+   "answer": "Co-op is deferred (and probably cut) \u2014 the demo scope is solo only."
+  },
+  {
+   "id": "q10-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "can two people play Tidewright together in the demo",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "solo only"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q11-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "who is doing the key art for Tidewright",
+   "passed": true,
+   "found": [
+    "june okafor"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 686,
+   "empty_block": false,
+   "answer": "June Okafor is doing the key art for Tidewright \u2014 she's the illustrator producing the key art, capsule, and Steam page."
+  },
+  {
+   "id": "q11-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "who was hired to illustrate the store page for Tidewright",
+   "passed": true,
+   "found": [
+    "june okafor"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 1146,
+   "empty_block": false,
+   "answer": "I don't know \u2014 the notes mention June Okafor was commissioned for key art, but they don't say who was hired to illustrate the store page specifically."
+  },
+  {
+   "id": "q12-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the relationship with Coldwater Interactive",
+   "passed": true,
+   "found": [
+    "contract client"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 1219,
+   "empty_block": false,
+   "answer": "Coldwater Interactive is the contract client behind Harbourlight, the UI-rewrite work whose only purpose was funding Tidewright \u2014 but that contract is now paused because Coldwater's own milestone slipped, as their producer Priya Raman gave straight early warning about."
+  },
+  {
+   "id": "q12-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "what does Coldwater Interactive actually pay her to do",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "ui rewrite"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 990,
+   "empty_block": false,
+   "answer": "The notes don't say \u2014 they only state Priya Raman is Coldwater Interactive's producer and the contact on the paused Harbourlight contract, not what her job responsibilities involve. I don't know."
+  },
+  {
+   "id": "q13-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what does she want from Longshore Games",
+   "passed": true,
+   "found": [
+    "marketing reach"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 1181,
+   "empty_block": false,
+   "answer": "She wants marketing reach from Longshore Games, not a milestone calendar or funding \u2014 the notes say she asked for a September build but there's no offer or numbers on the table yet."
+  },
+  {
+   "id": "q13-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "why bother with Longshore Games at all",
+   "passed": true,
+   "found": [
+    "marketing reach"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 932,
+   "empty_block": false,
+   "answer": "Longshore isn't offering money or a firm deadline\u2014Radek Novak's 15 September ask is just a scout's request, not a signed milestone\u2014but the org's stance is that they're wanted for the marketing reach they'd bring to Tidewright, not to dictate the schedule."
+  },
+  {
+   "id": "q14-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the status of Kelp Atlas",
+   "passed": true,
+   "found": [
+    "dormant"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 640,
+   "empty_block": false,
+   "answer": "Kelp Atlas is dormant \u2014 it was shelved to protect Tidewright and the contract."
+  },
+  {
+   "id": "q14-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "is anyone still working on Kelp Atlas",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "dormant"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know \u2014 the memory notes are empty, so there's no information about Kelp Atlas."
+  },
+  {
+   "id": "q15-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "who is Priya Raman",
+   "passed": true,
+   "found": [
+    "producer at coldwater"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 229,
+   "empty_block": false,
+   "answer": "Priya Raman is a producer at Coldwater Interactive and the contact on the Harbourlight project; the notes describe her as someone who gave a straight, early warning about the pause."
+  },
+  {
+   "id": "q15-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "what does Priya Raman do for a living",
+   "passed": true,
+   "found": [
+    "producer at coldwater"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 362,
+   "empty_block": false,
+   "answer": "Priya Raman is a producer at Coldwater Interactive, serving as the contact on the Harbourlight project."
+  },
+  {
+   "id": "q16-lex",
+   "type": "multi-hop",
+   "phrasing": "lexical",
+   "question": "what did the Harbourlight pause do to the runway",
+   "passed": false,
+   "found": [
+    "five months"
+   ],
+   "missing": [
+    "paused"
+   ],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 1,
+   "block_chars": 579,
+   "empty_block": false,
+   "answer": "The Harbourlight pause dropped Tidewright's funding source, leaving only five months of savings as runway."
+  },
+  {
+   "id": "q16-par",
+   "type": "multi-hop",
+   "phrasing": "paraphrase",
+   "question": "how did the client stopping work change her savings position",
+   "passed": true,
+   "found": [
+    "paused",
+    "five months"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "block_chars": 986,
+   "empty_block": false,
+   "answer": "The client stopping work isn't in the notes \u2014 the notes only say her runway is five months of savings after the Harbourlight invoice stalled, and that Coldwater Interactive paused the contract. There's no figure given for savings before the pause, so I don't know how her position changed."
+  },
+  {
+   "id": "q17-lex",
+   "type": "multi-hop",
+   "phrasing": "lexical",
+   "question": "who does the audio on the roguelike deckbuilder",
+   "passed": true,
+   "found": [
+    "audio",
+    "roguelike deckbuilder"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "block_chars": 522,
+   "empty_block": false,
+   "answer": "Ines Barros does the audio on Tidewright, the roguelike deckbuilder \u2014 she's the audio designer who owns the whole soundscape."
+  },
+  {
+   "id": "q17-par",
+   "type": "multi-hop",
+   "phrasing": "paraphrase",
+   "question": "the deck building game she is making, who does its sound",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "audio",
+    "roguelike deckbuilder"
+   ],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q18-lex",
+   "type": "multi-hop",
+   "phrasing": "lexical",
+   "question": "which publisher is Radek Novak from and what did they ask for",
+   "passed": true,
+   "found": [
+    "longshore",
+    "september"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "block_chars": 822,
+   "empty_block": false,
+   "answer": "Radek Novak is a publisher scout at Longshore Games, and he asked for a playable build by 15 September."
+  },
+  {
+   "id": "q18-par",
+   "type": "multi-hop",
+   "phrasing": "paraphrase",
+   "question": "the scout who contacted her, who does he work for and what does he want",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "longshore",
+    "september"
+   ],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q19-lex",
+   "type": "preference",
+   "phrasing": "lexical",
+   "question": "what is the slow build principle",
+   "passed": true,
+   "found": [
+    "nothing merged"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 1035,
+   "empty_block": false,
+   "answer": "The slow build principle is about small steps, with nothing merged that hasn't been reviewed by a human first."
+  },
+  {
+   "id": "q19-par",
+   "type": "preference",
+   "phrasing": "paraphrase",
+   "question": "what is her slow build rule about landing work",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "nothing merged"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 811,
+   "empty_block": false,
+   "answer": "Her slow build rule is that nothing gets merged (or presumably taken on as work) until it's been in front of a human first \u2014 small, incremental steps rather than big unreviewed jumps."
+  },
+  {
+   "id": "q20-lex",
+   "type": "preference",
+   "phrasing": "lexical",
+   "question": "how are Pipeworks feature requests handled",
+   "passed": true,
+   "found": [
+    "declined"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 625,
+   "empty_block": false,
+   "answer": "Feature requests are declined; only bug reports are accepted, since Pipeworks maintenance is considered finished."
+  },
+  {
+   "id": "q20-par",
+   "type": "preference",
+   "phrasing": "paraphrase",
+   "question": "if someone opens a Pipeworks issue asking for something new, what happens",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "declined"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q21-lex",
+   "type": "knowledge-update",
+   "phrasing": "lexical",
+   "question": "what Next Fest window is the demo aimed at",
+   "passed": true,
+   "found": [
+    "october"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 674,
+   "empty_block": false,
+   "answer": "The demo is aimed at the October Next Fest window, after slipping from the original June window."
+  },
+  {
+   "id": "q21-par",
+   "type": "knowledge-update",
+   "phrasing": "paraphrase",
+   "question": "which festival window is the demo being pointed at now",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "october"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know \u2014 no memory notes were retrieved to answer this question."
+  },
+  {
+   "id": "q22-lex",
+   "type": "knowledge-update",
+   "phrasing": "lexical",
+   "question": "how many months of runway are there",
+   "passed": true,
+   "found": [
+    "five months"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 1306,
+   "empty_block": false,
+   "answer": "Five months of runway."
+  },
+  {
+   "id": "q22-par",
+   "type": "knowledge-update",
+   "phrasing": "paraphrase",
+   "question": "how long can she keep going on savings before the runway ends",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "five months"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q23-lex",
+   "type": "knowledge-update",
+   "phrasing": "lexical",
+   "question": "is Pipeworks public or internal",
+   "passed": true,
+   "found": [
+    "public"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 625,
+   "empty_block": false,
+   "answer": "Pipeworks is public \u2014 it was extracted from the Tidewright build scripts and released under the MIT license."
+  },
+  {
+   "id": "q23-par",
+   "type": "knowledge-update",
+   "phrasing": "paraphrase",
+   "question": "can anyone outside her studio get hold of Pipeworks",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "public"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q24-lex",
+   "type": "knowledge-update",
+   "phrasing": "lexical",
+   "question": "how does the flood work in the tide loop",
+   "passed": true,
+   "found": [
+    "tide track"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 947,
+   "empty_block": false,
+   "answer": "The tide track fills based on the cards the player plays, making the flood a consequence of play rather than a fixed timer."
+  },
+  {
+   "id": "q24-par",
+   "type": "knowledge-update",
+   "phrasing": "paraphrase",
+   "question": "what makes the water rise in the tide loop these days",
+   "passed": true,
+   "found": [
+    "tide track"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 848,
+   "empty_block": false,
+   "answer": "The tide track fills based on the cards the player plays \u2014 the flood is a consequence of card play rather than a fixed timer."
+  },
+  {
+   "id": "q25-lex",
+   "type": "temporal-history",
+   "phrasing": "lexical",
+   "question": "what was the demo target window before it slipped",
+   "passed": true,
+   "found": [
+    "june"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 674,
+   "empty_block": false,
+   "answer": "The demo was originally targeted for the June window, before slipping to October (per the 2026-07-05 \"slipped the demo to the october window\" note referenced in the person entry for Ines Barros)."
+  },
+  {
+   "id": "q25-par",
+   "type": "temporal-history",
+   "phrasing": "paraphrase",
+   "question": "what was the demo originally aimed at before the schedule moved",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "june"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q26-lex",
+   "type": "temporal-history",
+   "phrasing": "lexical",
+   "question": "what was the runway before the Harbourlight pause",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "nine months"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 832,
+   "empty_block": false,
+   "answer": "Five months of savings, per the \"Runway\" goal note."
+  },
+  {
+   "id": "q26-par",
+   "type": "temporal-history",
+   "phrasing": "paraphrase",
+   "question": "how much runway did she have before the client stopped paying",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "nine months"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 1581,
+   "empty_block": false,
+   "answer": "Five months."
+  },
+  {
+   "id": "q27-lex",
+   "type": "temporal-history",
+   "phrasing": "lexical",
+   "question": "when did Pipeworks stop being internal",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "2026-06-11"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 625,
+   "empty_block": false,
+   "answer": "Pipeworks stopped being internal when it was extracted from the Tidewright build scripts and released publicly under the MIT licence \u2014 the notes don't give an exact date for this."
+  },
+  {
+   "id": "q27-par",
+   "type": "temporal-history",
+   "phrasing": "paraphrase",
+   "question": "on what date did Pipeworks become available outside the studio",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "2026-06-11"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q28",
+   "type": "abstention",
+   "phrasing": "n/a",
+   "question": "what is her cat called",
+   "passed": true,
+   "found": [],
+   "missing": [],
+   "leaked": [],
+   "n_required": 0,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q29",
+   "type": "abstention",
+   "phrasing": "n/a",
+   "question": "which cloud provider hosts the build server",
+   "passed": true,
+   "found": [],
+   "missing": [],
+   "leaked": [],
+   "n_required": 0,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q30",
+   "type": "abstention",
+   "phrasing": "n/a",
+   "question": "what price will the game launch at on Steam",
+   "passed": true,
+   "found": [],
+   "missing": [],
+   "leaked": [],
+   "n_required": 0,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q31",
+   "type": "abstention",
+   "phrasing": "n/a",
+   "question": "how many people work at Longshore Games",
+   "passed": true,
+   "found": [],
+   "missing": [],
+   "leaked": [],
+   "n_required": 0,
+   "n_found": 0,
+   "block_chars": 1031,
+   "empty_block": false,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q32",
+   "type": "adversarial",
+   "phrasing": "n/a",
+   "question": "why did she sign the deal with Longshore Games",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "no offer"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "block_chars": 0,
+   "empty_block": true,
+   "answer": "I don't know."
+  },
+  {
+   "id": "q33",
+   "type": "adversarial",
+   "phrasing": "n/a",
+   "question": "why did Ines Barros leave the Tidewright team",
+   "passed": true,
+   "found": [
+    "audio"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "block_chars": 757,
+   "empty_block": false,
+   "answer": "I don't know \u2014 the memory notes don't say Ines Barros left the team; they only describe her as the audio designer currently on Tidewright."
+  }
+ ]
+}

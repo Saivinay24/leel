@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' width='16' height='16' role='img' aria-label='leel'%3E%3Ctitle%3Eleel%3C/title%3E%3Crect width='16' height='16' rx='3.2' fill='#08090b'/%3E%3Cg fill='#ecd79b'%3E%3Crect x='1.5' y='3' width='1.5' height='10'/%3E%3Crect x='13' y='3' width='1.5' height='10'/%3E%3C/g%3E%3Cg fill='none' stroke='#ecd79b' stroke-width='1.2'%3E%3Cpath d='M7.100 7.6A1.55 1.55 0 1 0 6.439 8.870'/%3E%3Cpath d='M3.485 7.6H7.615'/%3E%3Cpath d='M12.000 7.6A1.55 1.55 0 1 0 11.339 8.870'/%3E%3Cpath d='M8.385 7.6H12.515'/%3E%3C/g%3E%3C/svg%3E">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mem</title>
+<link rel="stylesheet" href="/ui/vendor/xterm.css">
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+
+<!--
+  Three columns, and the split is by question rather than by feature:
+
+    left    where am I          project, branch, what changed, how to switch
+    centre  what is happening   the sessions themselves, full height
+    right   how do I say it     the orb, always present, never scrolled away
+
+  The previous layout stacked the orb above the terminals, which meant the
+  voice controls scrolled off the moment you had more than two sessions open —
+  the one thing that must always be reachable was the first thing to go.
+-->
+<div id="app">
+
+  <!-- ---------------------------------------------------------- left rail -->
+  <aside id="rail-left">
+    <header class="rail-head">
+      <button id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" title="Menu">
+        <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="menu-flag" id="menu-flag" hidden></span>
+      </button>
+      <div class="brand">
+        <leel-face id="brand-face" state="sleeping" tint aria-hidden="true"></leel-face>
+        <span class="brand-name">leel</span>
+      </div>
+    </header>
+
+    <!-- WHERE AM I.
+         One box per project: what it is called, where it lives, what branch it
+         is on, and the shape of its recent history. The history is here rather
+         than behind a click because "what has been happening in this repo" is
+         a glance, not a task — the same reason the graph is the first thing
+         you see in a VS Code sidebar. Anything you would DO to the repository
+         (stage, commit, push, branch) is in the panel, not the rail. -->
+    <details class="fold" id="fold-here" open>
+      <summary>project</summary>
+      <div class="fold-body here" id="here">
+        <button class="here-project" id="here-project" type="button"
+                title="Switch project">
+          <span id="here-name">—</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <div class="here-path" id="here-path"></div>
+        <div class="here-row">
+          <button class="here-branch" id="here-branch" type="button" title="Branch">
+            <span class="git-dot" id="git-dot" aria-hidden="true"></span>
+            <span id="here-branch-name">—</span>
+          </button>
+          <button class="here-changes" id="here-changes" type="button"
+                  title="Open the git panel">
+            <span id="git-count">0</span> changed
+            <span class="git-delta" id="git-delta"></span>
+          </button>
+        </div>
+        <!-- the glance: lanes and subjects, last few commits -->
+        <ul class="mini-log" id="mini-log"></ul>
+        <p class="git-note" id="git-note"></p>
+      </div>
+    </details>
+
+    <!-- WHAT CAN I GO BACK TO.
+         Running sessions, this project's past ones, and the last few anywhere.
+         A closed pane is not a lost conversation: it is one click from here,
+         with its context intact. -->
+    <details class="fold sessions" id="fold-sessions" open>
+      <summary>sessions <span class="git-n" id="sess-n"></span></summary>
+      <div class="fold-body">
+        <div class="seg small" id="sess-scope" role="radiogroup" aria-label="Which sessions">
+          <button type="button" data-scope="running" aria-checked="true">running</button>
+          <button type="button" data-scope="project" aria-checked="false">project</button>
+          <button type="button" data-scope="recent" aria-checked="false">recent</button>
+        </div>
+        <ul class="srows" id="sess-list"></ul>
+      </div>
+    </details>
+
+    <div class="rail-flex"></div>
+
+    <!-- meters, moved out of a top bar that no longer exists -->
+    <section class="meters" id="meters">
+      <button class="meter" id="meter-mem" type="button" title="Memory">
+        <span class="meter-k">memory</span>
+        <span class="meter-v" id="mem-v">—</span>
+      </button>
+      <button class="meter" id="meter-usage" type="button" title="Usage">
+        <span class="meter-k">session</span>
+        <span class="meter-v" id="use-session">—</span>
+        <span class="bar"><i id="use-session-bar"></i></span>
+      </button>
+      <button class="meter" id="meter-week" type="button" title="Weekly usage">
+        <span class="meter-k">week</span>
+        <span class="meter-v" id="use-week">—</span>
+        <span class="bar"><i id="use-week-bar"></i></span>
+      </button>
+    </section>
+  </aside>
+
+  <!-- ------------------------------------------------------------- centre -->
+  <main id="centre">
+    <div id="rail-panes">
+      <span class="rail-k">sessions</span>
+      <span class="rail-n" id="pane-count">0</span>
+      <!-- Which agent a new session starts with, and whether it is even here.
+           Offering Codex on a machine without it is a promise the app cannot
+           keep, so an uninstalled agent shows how to get it instead. -->
+      <span class="agent-pick" id="agent-pick" title="Coding agent for new sessions"></span>
+      <span class="rail-flex"></span>
+      <!-- No grouped/flat switch. Sessions are always grouped by repo, and the
+           header hides itself when there is only one — so the control had
+           exactly one useful position and asked you to think about the other.
+           A toggle whose off state nobody wants is not a feature. -->
+      <!-- Icons, not words. Labelled buttons at this size wrapped onto two
+           lines and pushed the last one off the edge; each of these has a
+           title, a palette entry and a keyboard route. -->
+      <button class="rail-ico" id="btn-terminal" type="button"
+              title="New terminal in this project">&#43;</button>
+      <button class="rail-ico" id="btn-more" type="button"
+              title="Everything else (⌘K)">&#8943;</button>
+    </div>
+    <!-- There is deliberately no second prompt here. The voice rail already
+         has one, it is always on screen, and two text boxes that both send a
+         message to an agent is exactly the redundancy that makes an app feel
+         sloppy. Dispatching a background task is a MODE of that one prompt --
+         see the ⇥ toggle beside it. -->
+    <section id="panes">
+      <div class="empty" id="panes-empty">
+        <p>No sessions running.</p>
+        <!-- Says where the prompt actually IS. This read "describe a task
+             above" for a while after the prompt moved to the voice rail,
+             which is the specific way an empty state becomes worse than a
+             blank screen: it sends you looking for a control that is not
+             there. -->
+        <p class="empty-sub">Hold <kbd>space</kbd> and say what you want, or
+          press <kbd>+</kbd> for a terminal here.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- --------------------------------------------------------- right rail -->
+  <!--
+    Its own column so it is never scrolled away. The caption under the orb
+    names the pane your voice is actually going to, because "hold space and
+    talk" is only safe if you can see where the words will land.
+  -->
+  <aside id="rail-voice">
+    <!-- Quiet mode, above the orb and nowhere else.
+         It silences OUTPUT only: the microphone, the sessions and the
+         transcript are untouched, so a muted clone is still one you hold
+         space and talk to — you read the answer instead of hearing it. It
+         belongs on the voice column because that is what it acts on, and at
+         the top because the reason you reach for it (someone walked in) never
+         gives you time to go looking. -->
+    <div class="voice-top">
+      <button class="mute-btn" id="btn-mute" type="button" aria-pressed="false"
+              title="Mute the voice: it keeps listening and working, it just stops talking">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path class="spk" d="M4 9v6h4l5 4V5L8 9H4z"></path>
+          <path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7"></path>
+          <line class="slash" x1="4" y1="20" x2="20" y2="4"></line>
+        </svg>
+        <span id="mute-v">on</span>
+      </button>
+      <!-- Feelings: the orb takes the colour of what the work is like. Every
+           feeling is caused by a real event (mood.py), so this is a reading,
+           not decoration. Off gives a calm, single-colour window. -->
+      <button class="mute-btn feel-btn" id="btn-feel" type="button" aria-pressed="true"
+              title="Feelings: the orb colours itself from what the sessions are doing">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="7"></circle>
+          <circle class="feel-core" cx="12" cy="12" r="2.5"></circle>
+        </svg>
+        <span id="feel-v">feel</span>
+      </button>
+    </div>
+
+    <!-- Hands: how much the clone's own cursor may do without you (hands.py).
+         off = no cursor at all (the fresh-install default); watch = look and point only; ask = every action is put to you first;
+         free = it just acts. Sending, buying, deleting and passwords are
+         asked about at every level. -->
+    <div class="hands" title="Hands: how much the AI may do on its own">
+      <div class="hands-head"><span class="hands-k">hands</span> <span class="hands-desc" id="hands-desc"></span></div>
+      <div class="hands-seg" id="hands-seg" role="radiogroup" aria-label="Hands: how much the AI may do on its own">
+        <button type="button" role="radio" data-lv="off" title="No cursor: it cannot see or use your apps">off</button>
+        <button type="button" role="radio" data-lv="watch" title="Look and point only">watch</button>
+        <button type="button" role="radio" data-lv="ask" title="Ask before every action">ask</button>
+        <button type="button" role="radio" data-lv="free" title="Act without asking (risky things still ask)">free</button>
+      </div>
+    </div>
+
+    <div class="hands-ask" id="hands-ask" role="alertdialog" aria-labelledby="hands-ask-what" hidden>
+      <div class="hands-ask-k" id="hands-ask-k">can i</div>
+      <div class="hands-ask-what" id="hands-ask-what"></div>
+      <div class="hands-ask-btns">
+        <button type="button" data-a="deny">no</button>
+        <button type="button" data-a="allow" class="yes">yes</button>
+        <button type="button" data-a="trust" id="hands-trust" title="Yes, and don't ask again for 10 minutes (risky things still ask)">yes · 10 min</button>
+      </div>
+      <div class="hands-ask-hint">or just say yes or no</div>
+    </div>
+
+    <div class="orb-wrap">
+      <canvas id="orb" width="320" height="320" aria-hidden="true"></canvas>
+      <div class="orb-state" id="orb-state">starting</div>
+    </div>
+
+    <details class="feel-box" id="feel-box">
+      <summary><span class="feel-k">feeling</span> <span class="feel-now" id="feel-now">calm</span></summary>
+      <ul class="emo-rows" id="emo-rows"></ul>
+    </details>
+
+    <div class="target" id="target">
+      <span class="target-k">talking to</span>
+      <span class="target-v" id="target-name">—</span>
+    </div>
+
+    <!-- The conversation, and the reason it is a scrolling list rather than
+         one line: spoken words vanish. If the clone mishears you, or answers
+         something you half-caught, the only way to know is to read it back —
+         so everything said in either direction stays here. -->
+    <ol class="chat" id="chat" aria-live="polite" aria-label="Conversation">
+      <li class="chat-empty" id="chat-empty">Hold space and say something.</li>
+    </ol>
+
+    <form class="prompt" id="prompt-form" autocomplete="off">
+      <span class="prompt-caret" aria-hidden="true">&rsaquo;</span>
+      <input id="prompt-input" type="text" placeholder="Type, or hold space"
+             aria-label="Message to your clone">
+      <button class="mic" id="mic-btn" type="button" aria-pressed="false"
+              aria-label="Hold to talk" title="Hold to talk">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"></path>
+          <line x1="12" y1="18" x2="12" y2="21"></line>
+        </svg>
+      </button>
+    </form>
+
+    <div class="prompt-mode">
+      <!-- Dispatching is a MODE of this prompt, not a second text box. -->
+      <label class="pm-opt" title="Run it as its own background session in a fresh worktree">
+        <input type="checkbox" id="mode-dispatch">
+        <span>dispatch</span>
+      </label>
+      <span class="ptt-hint" id="ptt-hint"><kbd>space</kbd> hold to talk</span>
+    </div>
+  </aside>
+
+</div>
+
+<!-- projects -->
+<dialog id="proj-dlg">
+  <div class="dlg-head">
+    <h2>Projects</h2>
+    <span class="dlg-sub-inline" id="proj-count"></span>
+    <button class="pane-act" id="proj-close" type="button" aria-label="Close">&#10005;</button>
+  </div>
+
+  <div class="proj-bar">
+    <input id="proj-filter" type="search" placeholder="Filter projects"
+           aria-label="Filter projects">
+    <select id="proj-sort" aria-label="Sort projects"></select>
+  </div>
+  <p class="dlg-sub">Selecting one opens a terminal there and points your voice
+    at it. Removing one forgets it here; the folder is never touched.</p>
+  <ul class="rows" id="proj-rows"><li class="loading">Reading your projects…</li></ul>
+
+  <details class="proj-more">
+    <summary>Add a project</summary>
+    <div class="git-row">
+      <input id="proj-add-path" type="text" placeholder="/path/to/repo"
+             aria-label="Project path">
+      <input id="proj-add-name" type="text" placeholder="name (optional)"
+             aria-label="Project name">
+      <button class="btn-solid" id="proj-add" type="button">Add</button>
+    </div>
+  </details>
+
+  <details class="proj-more">
+    <summary>Import a workspace</summary>
+    <p class="hint-line">Looks two levels down for git repositories, then lets
+      you pick. Nothing is imported until you choose.</p>
+    <div class="git-row">
+      <input id="proj-scan-path" type="text" placeholder="/path/to/your/code"
+             aria-label="Workspace path">
+      <button class="btn-ghost" id="proj-scan" type="button">Scan</button>
+      <button class="btn-solid" id="proj-import" type="button" hidden>Import</button>
+    </div>
+    <ul class="rows found" id="proj-found"></ul>
+  </details>
+</dialog>
+
+<!-- diff -->
+<dialog id="diff-dlg">
+  <div class="dlg-head">
+    <h2 id="diff-title">Diff</h2>
+    <button class="pane-act" id="diff-close" type="button" aria-label="Close">&#10005;</button>
+  </div>
+  <pre class="diff" id="diff-body"></pre>
+</dialog>
+
+<!-- git.
+     THE GRAPH IS THE PANEL. It opens on the history and nothing else, because
+     that is what you actually want from a repository you are supervising
+     agents in: what happened, in what order, on which branch. Staging,
+     committing, branching and worktrees are real and are two words away at
+     the foot — they are just not the front door. We are not trying to be
+     another VS Code; VS Code is already open. -->
+<dialog id="git-dlg">
+  <div class="dlg-head">
+    <h2 id="git-title">Git</h2>
+    <span class="dlg-sub-inline" id="git-sub"></span>
+    <button class="pane-act" id="git-refresh" type="button" title="Re-read the repository">&#8635;</button>
+    <button class="pane-act" id="git-close" type="button" aria-label="Close">&#10005;</button>
+  </div>
+
+  <section class="gpanel" data-gpanel="log">
+    <!-- The graph is drawn as SVG lanes beside the rows rather than with
+         box-drawing characters: a real curve between lanes survives a
+         proportional font and any zoom level, and ASCII art does neither. -->
+    <ul class="glog" id="glog"></ul>
+  </section>
+
+  <section class="gpanel" data-gpanel="changes" hidden>
+    <!-- Uncommitted is what you are about to commit; "vs base" is what this
+         branch did in total. A session that made nine commits shows nothing
+         under the first and everything under the second. -->
+    <div class="seg small" id="gscope" role="radiogroup" aria-label="What to show">
+      <button type="button" data-scope="uncommitted" aria-checked="true">Uncommitted</button>
+      <button type="button" data-scope="base" aria-checked="false" id="gscope-base">vs base</button>
+    </div>
+    <ul class="gchanges" id="gchanges"></ul>
+    <pre class="diff" id="greview" hidden></pre>
+    <div class="git-actions" id="git-actions" hidden>
+      <textarea id="commit-msg" rows="2" placeholder="what changed, and why"></textarea>
+      <div class="git-row">
+        <button class="btn-ghost" id="btn-stage-all" type="button">Stage all</button>
+        <button class="btn-ghost" id="btn-push" type="button">Push</button>
+        <button class="btn-solid" id="btn-commit" type="button">Commit</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="gpanel" data-gpanel="branches" hidden>
+    <ul class="rows" id="gbranches"></ul>
+    <div class="git-row">
+      <input id="gbranch-new" type="text" placeholder="new branch name"
+             aria-label="New branch name">
+      <button class="btn-ghost" id="gbranch-create" type="button">Create</button>
+      <button class="btn-ghost" id="gworktree-create" type="button"
+              title="A separate checkout, so two agents cannot share one working tree">Worktree</button>
+    </div>
+    <p class="hint-line" id="gworktrees"></p>
+  </section>
+
+  <!-- Underneath, quietly. Not a tab bar at the top competing with the graph. -->
+  <nav class="gtabs" id="gtabs" role="tablist">
+    <button type="button" data-gtab="log" role="tab" aria-selected="true">Graph</button>
+    <button type="button" data-gtab="changes" role="tab">Changes <span class="git-n" id="gtab-n"></span></button>
+    <button type="button" data-gtab="branches" role="tab">Branches</button>
+  </nav>
+</dialog>
+
+<!-- menu drawer -->
+<div id="scrim" hidden></div>
+<aside id="drawer" hidden aria-label="Menu">
+  <div class="drawer-head">
+    <button class="drawer-close" id="drawer-close" type="button" aria-label="Close menu">
+      <span class="arrow" aria-hidden="true"></span>
+    </button>
+    <span class="drawer-title">Menu</span>
+  </div>
+  <nav class="drawer-tabs" id="drawer-tabs" role="tablist">
+    <!-- NOTHING HERE HAS A HOME ELSEWHERE.
+         No Projects tab: the switcher the left rail opens does the same job
+         and more. No Sessions tab: the rail lists running, past-in-this-repo
+         and recent-anywhere, and can reopen any of them. Two lists of one
+         thing, one of them worse, is what makes a menu feel padded. -->
+    <button type="button" data-tab="setup"    role="tab">Setup<span class="tab-flag" id="setup-flag" hidden></span></button>
+    <button type="button" data-tab="rules"    role="tab">Rules</button>
+    <button type="button" data-tab="health"   role="tab">Health<span class="tab-flag" id="health-flag" hidden></span></button>
+    <button type="button" data-tab="voice"    role="tab">Voice</button>
+    <button type="button" data-tab="defaults" role="tab">Defaults</button>
+    <button type="button" data-tab="keys"     role="tab">Keys</button>
+  </nav>
+
+  <section class="tab-body" data-panel="setup">
+    <p class="drawer-note" id="setup-line">Checking…</p>
+
+    <!-- THE SPEECH MODELS, FIRST.
+         Not because they matter more than the vault, but because without them
+         the microphone is live, the orb is drawn, and holding space does
+         nothing at all -- the failure is a missing file raised inside the
+         first utterance, where nobody sees it. A person in that state is not
+         going to read past this card, so it is not underneath anything.
+         When they are all here it collapses to one quiet line. -->
+    <div class="iv-card" id="mdl-card" hidden>
+      <div class="iv-card-top">
+        <span class="iv-card-name">Speech models</span>
+        <span class="iv-card-n" id="mdl-state"></span>
+      </div>
+      <p class="s-blurb" id="mdl-what">Hearing, turn-taking and the voice
+        itself. They are downloaded once and live on this machine; nothing is
+        sent anywhere to use them.</p>
+      <ul class="mdl-list" id="mdl-list"></ul>
+      <div class="mdl-bar" id="mdl-bar" hidden><i></i></div>
+      <div class="s-acts">
+        <button class="btn-solid" id="mdl-get" type="button">Get them</button>
+        <button class="btn-ghost" id="mdl-stop" type="button" hidden>Stop</button>
+        <span class="s-cost" id="mdl-cost"></span>
+      </div>
+    </div>
+
+    <!-- ONE DECISION, NOT FOUR.
+         The four steps have a fixed order, each depends on the one before,
+         and there is no branch a person is in a position to choose between —
+         so offering them as four numbered choices with six buttons asked
+         everybody to understand the pipeline before using it. It is one
+         button. The steps are still here, underneath, for retrying the one
+         that failed. -->
+    <div class="iv-card" id="setup-card">
+      <div class="iv-card-top">
+        <span class="iv-card-name">Set up your memory</span>
+        <span class="iv-card-n" id="setup-state"></span>
+      </div>
+      <p class="s-blurb" id="setup-what">Reads the coding sessions already on
+        this machine, distils them into lasting facts, and wires the result
+        into every agent you have. Asks you nothing.</p>
+      <div class="s-acts">
+        <button class="btn-solid" id="setup-all" type="button">Set it up</button>
+        <span class="s-cost" id="setup-cost"></span>
+      </div>
+    </div>
+
+    <details class="fold-note" id="setup-detail">
+      <summary>Step by step</summary>
+      <ol class="steps" id="setup-steps"></ol>
+    </details>
+
+    <!-- The interview. Second, not first, and that order is the argument:
+         backfilling what you have already done asks you nothing and is a
+         better source than any interview, because it is what you did rather
+         than what you say you do when someone asks. -->
+    <div class="iv-card">
+      <div class="iv-card-top">
+        <span class="iv-card-name">Answer ten questions</span>
+        <span class="iv-card-n" id="iv-progress"></span>
+      </div>
+      <p class="s-blurb">The part transcripts cannot show: who your people
+        are, how you decide, what this must never do. Talk or type: it asks,
+        you answer, and your answers are read into the vault at the end.</p>
+      <div class="s-acts">
+        <!-- One button. It says Start on a fresh vault and Continue once there
+             are answers, which is the whole of what a second "Resume" beside
+             it was doing. -->
+        <button class="btn-solid" id="iv-open" type="button">Start</button>
+      </div>
+    </div>
+
+    <pre class="mem-log" id="setup-log" hidden></pre>
+    <p class="hint-line">
+      <button class="lnk" id="setup-dismiss" type="button">Don't ask again</button>
+    </p>
+  </section>
+
+  <!-- WHAT YOUR AGENTS ARE TOLD.
+       This used to list CLAUDE.md files, which answers a question nobody asks
+       and leaves the real one alone: this thing edits what my agent sees —
+       show me what it adds. So it shows the text. -->
+  <section class="tab-body" data-panel="rules" hidden>
+    <p class="drawer-note" id="rules-sub">Reading…</p>
+
+    <details class="fold-note" id="inj-always" open>
+      <summary>Loaded into every session <span class="pill" id="inj-always-n"></span></summary>
+      <p class="hint-line">Exactly what the hook emits at session start. This
+        is the same function, not a description of it.</p>
+      <pre class="mem-log" id="inj-always-text"></pre>
+      <p class="hint-line" id="inj-always-src"></p>
+    </details>
+
+    <details class="fold-note" id="inj-try">
+      <summary>Added per message</summary>
+      <p class="hint-line">Recall depends on what you say, and it is
+        relevance-gated: most messages get nothing at all. Type something you
+        would actually ask and see what your agent would receive.</p>
+      <div class="git-row">
+        <input id="inj-q" type="text" placeholder="how should I write this reply to my co-founder?"
+               aria-label="A message to test">
+        <button class="btn-ghost" id="inj-go" type="button">Show me</button>
+      </div>
+      <pre class="mem-log" id="inj-preview" hidden></pre>
+    </details>
+
+    <details class="fold-note" id="inj-config">
+      <summary>What we changed in your files</summary>
+      <p class="hint-line">Everything outside our block is yours and is never
+        rewritten. Removing the block by hand is a supported way to turn this
+        off for one agent.</p>
+      <ul class="rules-list" id="rules-list"></ul>
+    </details>
+
+    <details class="fold-note" id="inj-learned" open>
+      <summary>Recently learned</summary>
+      <p class="hint-line">Newest first, each with the words of yours it was
+        taken from. Click one to read the note it lives in.</p>
+      <ul class="rules-list" id="inj-learned-list"></ul>
+    </details>
+
+    <pre class="mem-log" id="rules-body" hidden></pre>
+  </section>
+
+  <section class="tab-body" data-panel="health" hidden>
+    <div class="health-head">
+      <p class="drawer-note" id="health-line">Checking…</p>
+      <button class="rail-btn" id="health-refresh" type="button">Re-check</button>
+    </div>
+    <ul class="rows" id="health-rows"></ul>
+  </section>
+
+  <section class="tab-body" data-panel="voice" hidden>
+    <label class="fld">
+      <span>Speaking rate <em id="speed-val"></em></span>
+      <input id="speed" type="range" min="0.6" max="2" step="0.02"
+             aria-describedby="speed-scale">
+      <!-- A rate is a thing you hear, not a number you read. The scale gives
+           the handle somewhere to be, and Play says what it sounds like. -->
+      <span class="scale" id="speed-scale" aria-hidden="true">
+        <i>slower</i><i>normal</i><i>faster</i>
+      </span>
+      <span class="fld-note">
+        <button class="btn-ghost small" id="speed-test" type="button">Play a sentence</button>
+        Takes effect on the next sentence, no restart.
+      </span>
+    </label>
+
+    <label class="fld">
+      <span>Voice</span>
+      <select id="voice-pick"></select>
+    </label>
+
+    <div class="note-block">
+      <p><b>Hold to talk.</b> It listens only while you hold the space bar, the
+        mic button, or the orb. Pressing also stops it mid-sentence, so
+        interrupting and answering are the same gesture.</p>
+      <p><b>It follows you.</b> Your voice goes to whichever session you last
+        clicked. Click a project terminal and you are talking to that one, in
+        that repo, with its context.</p>
+    </div>
+  </section>
+
+  <section class="tab-body" data-panel="defaults" hidden>
+    <label class="fld">
+      <span>Model for new sessions</span>
+      <div class="seg" id="model-seg"></div>
+    </label>
+    <label class="fld">
+      <span>Permissions for new sessions</span>
+      <div class="seg" id="perm-seg"></div>
+    </label>
+    <p class="hint-line">Applies to sessions you open from here. Running panes keep
+      what they started with.</p>
+    <label class="fld">
+      <span>Transcription model</span>
+      <div class="seg" id="whisper-seg"></div>
+    </label>
+    <p class="hint-line">Bigger hears you better and takes longer. Changing this
+      needs a restart.</p>
+  </section>
+
+  <section class="tab-body" data-panel="keys" hidden>
+    <ul class="keys" id="keys-rows"></ul>
+  </section>
+</aside>
+
+<!-- memory drawer -->
+<dialog id="mem-dlg">
+  <div class="dlg-head">
+    <h2>Memory</h2>
+    <button class="pane-act" id="mem-close" type="button" aria-label="Close">&#10005;</button>
+  </div>
+  <p class="dlg-sub" id="mem-line">Reading the vault…</p>
+
+  <div class="mem-grid" id="mem-grid"></div>
+
+  <label class="fld">
+    <span>Memory</span>
+    <div class="seg" id="mode-seg" role="radiogroup" aria-label="Memory mode">
+      <button type="button" data-m="on">On</button>
+      <button type="button" data-m="capture-only">Learn only</button>
+      <button type="button" data-m="off">Off</button>
+    </div>
+    <span class="fld-note" id="mode-note"></span>
+  </label>
+
+  <label class="fld">
+    <span>Fold sessions into memory</span>
+    <div class="seg" id="cadence-seg" role="radiogroup" aria-label="Consolidation interval">
+      <button type="button" data-c="off">Never</button>
+      <button type="button" data-c="30m">30 min</button>
+      <button type="button" data-c="2h">2 hours</button>
+      <button type="button" data-c="6h">6 hours</button>
+      <button type="button" data-c="daily">Daily</button>
+    </div>
+  </label>
+  <p class="hint-line" id="cadence-hint">
+    Every session on this machine is captured as it ends. This is how often the
+    captured sessions get distilled into lasting notes.
+  </p>
+
+  <!-- The only button in the app that spends real money says what it will
+       cost before you press it. -->
+  <p class="hint-line" id="fold-cost"></p>
+  <menu>
+    <span class="mem-status" id="mem-status"></span>
+    <button class="btn-solid" id="mem-run" type="button">Consolidate now</button>
+  </menu>
+  <pre class="mem-log" id="mem-log" hidden></pre>
+</dialog>
+
+<!-- dispatch dialog -->
+<dialog id="dispatch-dlg">
+  <form method="dialog" id="dispatch-form">
+    <h2>Dispatch a background task</h2>
+    <p class="dlg-sub">Runs as its own session and appears as a pane.</p>
+    <label class="fld">
+      <span>Task</span>
+      <textarea id="d-prompt" rows="3" placeholder="investigate the flaky endpointer test"></textarea>
+    </label>
+    <label class="fld">
+      <span>Working directory</span>
+      <input id="d-cwd" type="text" placeholder="/Users/you/project">
+    </label>
+    <label class="fld">
+      <span>Name <em>optional</em></span>
+      <input id="d-name" type="text" placeholder="flaky-endpointer">
+    </label>
+    <menu>
+      <button value="cancel" class="btn-ghost">Cancel</button>
+      <button value="go" class="btn-solid" id="d-go">Dispatch</button>
+    </menu>
+  </form>
+</dialog>
+
+<!-- the interview.
+     A conversation, not a form: one question at a time, asked out loud and
+     printed to read, answered by holding space or by typing into the box.
+     Nothing here is required and nothing is lost — every answer is saved as
+     it is given, and Skip is a real answer. -->
+<dialog id="iv-dlg">
+  <div class="dlg-head">
+    <h2>Building your clone</h2>
+    <span class="dlg-sub-inline" id="iv-count"></span>
+    <button class="pane-act" id="iv-close" type="button" aria-label="Close">&#10005;</button>
+  </div>
+
+  <!-- where you are, and a way back to anything you rushed -->
+  <div class="iv-marks" id="iv-marks" role="tablist" aria-label="Questions"></div>
+
+  <p class="iv-section" id="iv-section"></p>
+  <p class="iv-q" id="iv-q">…</p>
+  <p class="iv-hint" id="iv-hint"></p>
+  <p class="iv-why" id="iv-why"></p>
+
+  <label class="fld">
+    <span>Your answer <em id="iv-mode"></em></span>
+    <textarea id="iv-answer" rows="7"
+              placeholder="Hold space and talk, or type it here. Write the way you talk. A rambling honest answer beats a tidy one."></textarea>
+  </label>
+
+  <div class="iv-bar">
+    <button class="lnk" id="iv-again" type="button" title="Ask it again, out loud">&#9834; say it again</button>
+    <span class="rail-flex"></span>
+    <button class="btn-ghost" id="iv-back" type="button">Back</button>
+    <button class="btn-ghost" id="iv-skip" type="button">Skip</button>
+    <button class="btn-solid" id="iv-next" type="button">Save &amp; next</button>
+  </div>
+
+  <!-- The end. It says what it costs, because --apply is the step that sends
+       your answers to an extractor and spends tokens doing it. -->
+  <div class="iv-end">
+    <p class="hint-line" id="iv-end-note"></p>
+    <button class="btn-solid" id="iv-finish" type="button">Read my answers into the vault</button>
+  </div>
+</dialog>
+
+<!-- Command palette. Everything the app can do, findable by typing part of
+     its name, so no capability depends on remembering where it lives. -->
+<dialog id="cmd-dlg">
+  <input id="cmd-input" type="text" placeholder="Type a command, or a project name"
+         aria-label="Command" autocomplete="off">
+  <ul class="cmd-list" id="cmd-list"></ul>
+  <p class="cmd-hint">↑↓ to move · ↵ to run · esc to close</p>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/ui/vendor/xterm.js"></script>
+<script src="/ui/vendor/addon-fit.js"></script>
+<script src="/ui/vendor/addon-web-links.js"></script>
+<script src="/ui/leel-face.js"></script>
+<script src="/ui/orb.js"></script>
+<script src="/ui/mesh.js"></script>
+<script src="/ui/feel.js"></script>
+<script src="/ui/app.js"></script>
+</body>
+</html>

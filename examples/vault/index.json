@@ -1,0 +1,3666 @@
+{
+ "generated_by": "mem.indexer",
+ "note": "DERIVED FILE. Safe to delete and rebuild. Markdown is the source of truth.",
+ "counts": {
+  "nodes": 54,
+  "edges": 153,
+  "by_type": {
+   "capture": 17,
+   "concept": 3,
+   "event": 15,
+   "goal": 3,
+   "identity-core": 2,
+   "organization": 2,
+   "person": 5,
+   "project": 4,
+   "skill": 3
+  },
+  "facts": 32,
+  "external_edges": 0,
+  "dangling_edges": 0
+ },
+ "dangling": [],
+ "nodes": [
+  {
+   "id": "concept-playtest-ladder",
+   "stem": "playtest-ladder",
+   "path": "concepts/playtest-ladder.md",
+   "type": "concept",
+   "title": "Playtest Ladder",
+   "aliases": [
+    "Playtest Ladder"
+   ],
+   "salience": 7,
+   "created": "2026-05-30",
+   "updated": "2026-05-30",
+   "facts": [
+    {
+     "key": "definition",
+     "value": "three rungs: Mo's Tuesday group, then the Discord, then strangers at arcade night",
+     "valid_from": "2026-05-30",
+     "valid_to": null,
+     "provenance": "2026-05-30-b7c2d5e1",
+     "superseded": false
+    },
+    {
+     "key": "rule",
+     "value": "a change has to survive all three rungs before it counts as real",
+     "valid_from": "2026-05-30",
+     "valid_to": null,
+     "provenance": "2026-05-30-b7c2d5e1",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 2,
+   "tokens": [
+    "05",
+    "06",
+    "2026",
+    "25",
+    "30",
+    "all",
+    "arcade",
+    "b7c2d5e1",
+    "before",
+    "change",
+    "counts",
+    "current",
+    "decided",
+    "definition",
+    "discord",
+    "facts",
+    "flood",
+    "formalised",
+    "from",
+    "group",
+    "has",
+    "history",
+    "ladder",
+    "links",
+    "mo",
+    "night",
+    "playtest",
+    "provenance",
+    "real",
+    "replaced",
+    "rule",
+    "rungs",
+    "strangers",
+    "survive",
+    "then",
+    "three",
+    "tide",
+    "timer",
+    "track",
+    "tuesday",
+    "valid"
+   ],
+   "name_tokens": [
+    "ladder",
+    "playtest"
+   ]
+  },
+  {
+   "id": "concept-slow-build",
+   "stem": "slow-build",
+   "path": "concepts/slow-build.md",
+   "type": "concept",
+   "title": "Slow Build",
+   "aliases": [
+    "Slow Build"
+   ],
+   "salience": 6,
+   "created": "2026-05-30",
+   "updated": "2026-05-30",
+   "facts": [
+    {
+     "key": "definition",
+     "value": "small steps, nothing merged that has not been in front of a human",
+     "valid_from": "2026-05-30",
+     "valid_to": null,
+     "provenance": "2026-05-30-b7c2d5e1",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "05",
+    "2026",
+    "30",
+    "b7c2d5e1",
+    "been",
+    "build",
+    "current",
+    "definition",
+    "facts",
+    "from",
+    "front",
+    "has",
+    "history",
+    "human",
+    "links",
+    "merged",
+    "nothing",
+    "provenance",
+    "slow",
+    "small",
+    "steps",
+    "valid"
+   ],
+   "name_tokens": [
+    "build",
+    "slow"
+   ]
+  },
+  {
+   "id": "concept-tide-loop",
+   "stem": "tide-loop",
+   "path": "concepts/tide-loop.md",
+   "type": "concept",
+   "title": "Tide Loop",
+   "aliases": [
+    "Tide Loop",
+    "tide track"
+   ],
+   "salience": 9,
+   "created": "2026-01-15",
+   "updated": "2026-06-25",
+   "facts": [
+    {
+     "key": "definition",
+     "value": "a tide track that fills based on the cards the player plays, so the flood is a consequence rather than a timer",
+     "valid_from": "2026-06-25",
+     "valid_to": null,
+     "provenance": "2026-06-25-2c6b9d84",
+     "superseded": false
+    }
+   ],
+   "history": [
+    {
+     "key": "definition",
+     "value": "the water rises a row every three turns and drowns anything left standing",
+     "valid_from": "2026-01-15",
+     "valid_to": "2026-06-25",
+     "provenance": "2026-01-15-3f2a91c4",
+     "superseded": true
+    }
+   ],
+   "n_facts": 1,
+   "tokens": [
+    "01",
+    "06",
+    "07",
+    "15",
+    "2026",
+    "21",
+    "25",
+    "2c6b9d84",
+    "3f2a91c4",
+    "anything",
+    "based",
+    "cards",
+    "consequence",
+    "current",
+    "decided",
+    "definition",
+    "drowns",
+    "every",
+    "facts",
+    "fills",
+    "flood",
+    "from",
+    "games",
+    "history",
+    "left",
+    "links",
+    "longshore",
+    "loop",
+    "pitched",
+    "player",
+    "plays",
+    "provenance",
+    "rather",
+    "replaced",
+    "rises",
+    "row",
+    "standing",
+    "superseded",
+    "than",
+    "three",
+    "tide",
+    "tidewright",
+    "timer",
+    "track",
+    "turns",
+    "valid",
+    "water"
+   ],
+   "name_tokens": [
+    "loop",
+    "tide",
+    "track"
+   ]
+  },
+  {
+   "id": "2026-01-15-started-tidewright",
+   "stem": "2026-01-15-started-tidewright",
+   "path": "episodic/2026/2026-01-15-started-tidewright.md",
+   "type": "event",
+   "title": "Started Tidewright",
+   "aliases": [],
+   "salience": 8,
+   "created": "2026-01-15",
+   "updated": "2026-01-15",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "biome",
+    "cards",
+    "first",
+    "loss",
+    "milestone",
+    "one",
+    "rationale",
+    "scoped",
+    "started",
+    "state",
+    "tidewright",
+    "twelve"
+   ],
+   "name_tokens": [
+    "01",
+    "15",
+    "2026",
+    "started",
+    "tidewright"
+   ]
+  },
+  {
+   "id": "2026-02-03-took-the-coldwater-contract-to-fund-tidewright",
+   "stem": "2026-02-03-took-the-coldwater-contract-to-fund-tidewright",
+   "path": "episodic/2026/2026-02-03-took-the-coldwater-contract-to-fund-tidewright.md",
+   "type": "event",
+   "title": "Took the Coldwater contract to fund Tidewright",
+   "aliases": [],
+   "salience": 7,
+   "created": "2026-02-03",
+   "updated": "2026-02-03",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "can",
+    "coldwater",
+    "contract",
+    "days",
+    "fund",
+    "game",
+    "largest",
+    "rationale",
+    "sell",
+    "slice",
+    "stalling",
+    "three",
+    "tidewright",
+    "took",
+    "week",
+    "without"
+   ],
+   "name_tokens": [
+    "02",
+    "03",
+    "2026",
+    "coldwater",
+    "contract",
+    "fund",
+    "tidewright",
+    "took"
+   ]
+  },
+  {
+   "id": "2026-02-20-shelved-kelp-atlas",
+   "stem": "2026-02-20-shelved-kelp-atlas",
+   "path": "episodic/2026/2026-02-20-shelved-kelp-atlas.md",
+   "type": "event",
+   "title": "Shelved Kelp Atlas",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-02-20",
+   "updated": "2026-02-20",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "art",
+    "atlas",
+    "contract",
+    "does",
+    "dormant",
+    "fit",
+    "july",
+    "kelp",
+    "one",
+    "outcome",
+    "plus",
+    "projects",
+    "rationale",
+    "shelved",
+    "still",
+    "two",
+    "week"
+   ],
+   "name_tokens": [
+    "02",
+    "20",
+    "2026",
+    "atlas",
+    "kelp",
+    "shelved"
+   ]
+  },
+  {
+   "id": "2026-04-08-committed-to-the-june-demo-window",
+   "stem": "2026-04-08-committed-to-the-june-demo-window",
+   "path": "episodic/2026/2026-04-08-committed-to-the-june-demo-window.md",
+   "type": "event",
+   "title": "Committed to the June demo window",
+   "aliases": [],
+   "salience": 7,
+   "created": "2026-04-08",
+   "updated": "2026-04-08",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "committed",
+    "date",
+    "deadline",
+    "demo",
+    "how",
+    "june",
+    "loud",
+    "makes",
+    "out",
+    "rationale",
+    "real",
+    "saying",
+    "window"
+   ],
+   "name_tokens": [
+    "04",
+    "08",
+    "2026",
+    "committed",
+    "demo",
+    "june",
+    "window"
+   ]
+  },
+  {
+   "id": "2026-05-02-ines-barros-joined-tidewright-for-audio",
+   "stem": "2026-05-02-ines-barros-joined-tidewright-for-audio",
+   "path": "episodic/2026/2026-05-02-ines-barros-joined-tidewright-for-audio.md",
+   "type": "event",
+   "title": "Ines Barros joined Tidewright for audio",
+   "aliases": [],
+   "salience": 6,
+   "created": "2026-05-02",
+   "updated": "2026-05-02",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "already",
+    "another",
+    "audio",
+    "barros",
+    "game",
+    "hired",
+    "ines",
+    "joined",
+    "proven",
+    "rationale",
+    "texture",
+    "tidewright",
+    "underwater"
+   ],
+   "name_tokens": [
+    "02",
+    "05",
+    "2026",
+    "audio",
+    "barros",
+    "ines",
+    "joined",
+    "tidewright"
+   ]
+  },
+  {
+   "id": "2026-05-20-extracted-pipeworks-from-tidewright",
+   "stem": "2026-05-20-extracted-pipeworks-from-tidewright",
+   "path": "episodic/2026/2026-05-20-extracted-pipeworks-from-tidewright.md",
+   "type": "event",
+   "title": "Extracted Pipeworks from Tidewright",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-05-20",
+   "updated": "2026-05-20",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "across",
+    "automation",
+    "changelog",
+    "export",
+    "extracted",
+    "from",
+    "generation",
+    "godot",
+    "pipeworks",
+    "projects",
+    "rationale",
+    "reusable",
+    "tidewright"
+   ],
+   "name_tokens": [
+    "05",
+    "20",
+    "2026",
+    "extracted",
+    "from",
+    "pipeworks",
+    "tidewright"
+   ]
+  },
+  {
+   "id": "2026-05-30-formalised-the-playtest-ladder",
+   "stem": "2026-05-30-formalised-the-playtest-ladder",
+   "path": "episodic/2026/2026-05-30-formalised-the-playtest-ladder.md",
+   "type": "event",
+   "title": "Formalised the playtest ladder",
+   "aliases": [],
+   "salience": 6,
+   "created": "2026-05-30",
+   "updated": "2026-05-30",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "boring",
+    "cheapest",
+    "discover",
+    "expensive",
+    "feedback",
+    "first",
+    "formalised",
+    "ladder",
+    "late",
+    "playtest",
+    "problem",
+    "rationale"
+   ],
+   "name_tokens": [
+    "05",
+    "2026",
+    "30",
+    "formalised",
+    "ladder",
+    "playtest"
+   ]
+  },
+  {
+   "id": "2026-06-02-longshore-games-made-contact",
+   "stem": "2026-06-02-longshore-games-made-contact",
+   "path": "episodic/2026/2026-06-02-longshore-games-made-contact.md",
+   "type": "event",
+   "title": "Longshore Games made contact",
+   "aliases": [],
+   "salience": 6,
+   "created": "2026-06-02",
+   "updated": "2026-06-02",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "agreement",
+    "contact",
+    "discussed",
+    "from",
+    "games",
+    "inbound",
+    "longshore",
+    "made",
+    "no",
+    "rationale",
+    "scout"
+   ],
+   "name_tokens": [
+    "02",
+    "06",
+    "2026",
+    "contact",
+    "games",
+    "longshore",
+    "made"
+   ]
+  },
+  {
+   "id": "2026-06-11-open-sourced-pipeworks-under-mit",
+   "stem": "2026-06-11-open-sourced-pipeworks-under-mit",
+   "path": "episodic/2026/2026-06-11-open-sourced-pipeworks-under-mit.md",
+   "type": "event",
+   "title": "Open-sourced Pipeworks under MIT",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-06-11",
+   "updated": "2026-06-11",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "game",
+    "mit",
+    "never",
+    "open",
+    "pipeworks",
+    "rationale",
+    "source",
+    "sourced",
+    "tools",
+    "under"
+   ],
+   "name_tokens": [
+    "06",
+    "11",
+    "2026",
+    "mit",
+    "open",
+    "pipeworks",
+    "sourced",
+    "under"
+   ]
+  },
+  {
+   "id": "2026-06-18-cut-co-op-from-the-tidewright-demo",
+   "stem": "2026-06-18-cut-co-op-from-the-tidewright-demo",
+   "path": "episodic/2026/2026-06-18-cut-co-op-from-the-tidewright-demo.md",
+   "type": "event",
+   "title": "Cut co-op from the Tidewright demo",
+   "aliases": [],
+   "salience": 8,
+   "created": "2026-06-18",
+   "updated": "2026-06-18",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "art",
+    "budget",
+    "co",
+    "consuming",
+    "cut",
+    "demo",
+    "from",
+    "held",
+    "july",
+    "netcode",
+    "op",
+    "outcome",
+    "pitch",
+    "rationale",
+    "scope",
+    "solo",
+    "through",
+    "tidewright"
+   ],
+   "name_tokens": [
+    "06",
+    "18",
+    "2026",
+    "co",
+    "cut",
+    "demo",
+    "from",
+    "op",
+    "tidewright"
+   ]
+  },
+  {
+   "id": "2026-06-25-replaced-the-flood-timer-with-a-tide-track",
+   "stem": "2026-06-25-replaced-the-flood-timer-with-a-tide-track",
+   "path": "episodic/2026/2026-06-25-replaced-the-flood-timer-with-a-tide-track.md",
+   "type": "event",
+   "title": "Replaced the flood timer with a tide track",
+   "aliases": [],
+   "salience": 9,
+   "created": "2026-06-25",
+   "updated": "2026-06-25",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "explanation",
+    "fixed",
+    "flood",
+    "group",
+    "metronome",
+    "mo",
+    "outcome",
+    "players",
+    "rationale",
+    "read",
+    "replaced",
+    "stopped",
+    "three",
+    "tide",
+    "timer",
+    "track",
+    "tracking",
+    "tuesday",
+    "turn",
+    "understood",
+    "without"
+   ],
+   "name_tokens": [
+    "06",
+    "2026",
+    "25",
+    "flood",
+    "replaced",
+    "tide",
+    "timer",
+    "track"
+   ]
+  },
+  {
+   "id": "2026-07-05-slipped-the-demo-to-the-october-window",
+   "stem": "2026-07-05-slipped-the-demo-to-the-october-window",
+   "path": "episodic/2026/2026-07-05-slipped-the-demo-to-the-october-window.md",
+   "type": "event",
+   "title": "Slipped the demo to the October window",
+   "aliases": [],
+   "salience": 8,
+   "created": "2026-07-05",
+   "updated": "2026-07-05",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "cost",
+    "demo",
+    "finished",
+    "half",
+    "october",
+    "rationale",
+    "rewrite",
+    "slipped",
+    "soundscape",
+    "three",
+    "tide",
+    "track",
+    "weeks",
+    "window"
+   ],
+   "name_tokens": [
+    "05",
+    "07",
+    "2026",
+    "demo",
+    "october",
+    "slipped",
+    "window"
+   ]
+  },
+  {
+   "id": "2026-07-14-coldwater-paused-harbourlight",
+   "stem": "2026-07-14-coldwater-paused-harbourlight",
+   "path": "episodic/2026/2026-07-14-coldwater-paused-harbourlight.md",
+   "type": "event",
+   "title": "Coldwater paused Harbourlight",
+   "aliases": [],
+   "salience": 8,
+   "created": "2026-07-14",
+   "updated": "2026-07-14",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "client",
+    "coldwater",
+    "fell",
+    "five",
+    "from",
+    "harbourlight",
+    "invoice",
+    "milestone",
+    "months",
+    "nine",
+    "outcome",
+    "paused",
+    "rationale",
+    "runway",
+    "slipped"
+   ],
+   "name_tokens": [
+    "07",
+    "14",
+    "2026",
+    "coldwater",
+    "harbourlight",
+    "paused"
+   ]
+  },
+  {
+   "id": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "stem": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "path": "episodic/2026/2026-07-21-pitched-tidewright-to-longshore-games.md",
+   "type": "event",
+   "title": "Pitched Tidewright to Longshore Games",
+   "aliases": [],
+   "salience": 8,
+   "created": "2026-07-21",
+   "updated": "2026-07-21",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "15",
+    "ahead",
+    "build",
+    "games",
+    "longshore",
+    "october",
+    "outcome",
+    "pitched",
+    "plan",
+    "radek",
+    "rationale",
+    "request",
+    "responded",
+    "september",
+    "six",
+    "specifically",
+    "tide",
+    "tidewright",
+    "track",
+    "unagreed",
+    "weeks"
+   ],
+   "name_tokens": [
+    "07",
+    "2026",
+    "21",
+    "games",
+    "longshore",
+    "pitched",
+    "tidewright"
+   ]
+  },
+  {
+   "id": "2026-07-23-commissioned-key-art-from-june-okafor",
+   "stem": "2026-07-23-commissioned-key-art-from-june-okafor",
+   "path": "episodic/2026/2026-07-23-commissioned-key-art-from-june-okafor.md",
+   "type": "event",
+   "title": "Commissioned key art from June Okafor",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-07-23",
+   "updated": "2026-07-23",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "art",
+    "brief",
+    "capsule",
+    "commissioned",
+    "covering",
+    "from",
+    "illustration",
+    "june",
+    "key",
+    "okafor",
+    "page",
+    "rationale",
+    "single",
+    "store"
+   ],
+   "name_tokens": [
+    "07",
+    "2026",
+    "23",
+    "art",
+    "commissioned",
+    "from",
+    "june",
+    "key",
+    "okafor"
+   ]
+  },
+  {
+   "id": "2026-07-24",
+   "stem": "2026-07-24",
+   "path": "episodic/inbox/2026-07-24.md",
+   "type": "capture",
+   "title": "capture 2026-07-24",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-07-24",
+   "updated": "2026-07-24",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "07",
+    "2026",
+    "24",
+    "capture"
+   ]
+  },
+  {
+   "id": "2026-07-25",
+   "stem": "2026-07-25",
+   "path": "episodic/inbox/2026-07-25.md",
+   "type": "capture",
+   "title": "capture 2026-07-25",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-07-25",
+   "updated": "2026-07-25",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "07",
+    "2026",
+    "25",
+    "capture"
+   ]
+  },
+  {
+   "id": "2026-01-15-3f2a91c4",
+   "stem": "2026-01-15-3f2a91c4",
+   "path": "episodic/sessions/2026-01-15-3f2a91c4.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-01-15",
+   "updated": "2026-01-15",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "01",
+    "15",
+    "2026",
+    "3f2a91c4",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-02-03-7d51e0ab",
+   "stem": "2026-02-03-7d51e0ab",
+   "path": "episodic/sessions/2026-02-03-7d51e0ab.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-02-03",
+   "updated": "2026-02-03",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "02",
+    "03",
+    "2026",
+    "7d51e0ab",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-02-20-5c8e77d2",
+   "stem": "2026-02-20-5c8e77d2",
+   "path": "episodic/sessions/2026-02-20-5c8e77d2.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-02-20",
+   "updated": "2026-02-20",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "02",
+    "20",
+    "2026",
+    "5c8e77d2",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-04-08-9b0d34fe",
+   "stem": "2026-04-08-9b0d34fe",
+   "path": "episodic/sessions/2026-04-08-9b0d34fe.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-04-08",
+   "updated": "2026-04-08",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "04",
+    "08",
+    "2026",
+    "9b0d34fe",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-05-02-a1b2c3d4",
+   "stem": "2026-05-02-a1b2c3d4",
+   "path": "episodic/sessions/2026-05-02-a1b2c3d4.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-05-02",
+   "updated": "2026-05-02",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "02",
+    "05",
+    "2026",
+    "a1b2c3d4",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-05-20-6e4f8a09",
+   "stem": "2026-05-20-6e4f8a09",
+   "path": "episodic/sessions/2026-05-20-6e4f8a09.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-05-20",
+   "updated": "2026-05-20",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "05",
+    "20",
+    "2026",
+    "6e4f8a09",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-05-30-b7c2d5e1",
+   "stem": "2026-05-30-b7c2d5e1",
+   "path": "episodic/sessions/2026-05-30-b7c2d5e1.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-05-30",
+   "updated": "2026-05-30",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "05",
+    "2026",
+    "30",
+    "b7c2d5e1",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-06-02-0d9a6b53",
+   "stem": "2026-06-02-0d9a6b53",
+   "path": "episodic/sessions/2026-06-02-0d9a6b53.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-06-02",
+   "updated": "2026-06-02",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "02",
+    "06",
+    "0d9a6b53",
+    "2026",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-06-11-4a7e2f60",
+   "stem": "2026-06-11-4a7e2f60",
+   "path": "episodic/sessions/2026-06-11-4a7e2f60.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-06-11",
+   "updated": "2026-06-11",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "06",
+    "11",
+    "2026",
+    "4a7e2f60",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-06-18-7f0e1d2c",
+   "stem": "2026-06-18-7f0e1d2c",
+   "path": "episodic/sessions/2026-06-18-7f0e1d2c.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-06-18",
+   "updated": "2026-06-18",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "06",
+    "18",
+    "2026",
+    "7f0e1d2c",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-06-25-2c6b9d84",
+   "stem": "2026-06-25-2c6b9d84",
+   "path": "episodic/sessions/2026-06-25-2c6b9d84.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-06-25",
+   "updated": "2026-06-25",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "06",
+    "2026",
+    "25",
+    "2c6b9d84",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-07-05-e3d1c8b7",
+   "stem": "2026-07-05-e3d1c8b7",
+   "path": "episodic/sessions/2026-07-05-e3d1c8b7.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-07-05",
+   "updated": "2026-07-05",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "05",
+    "07",
+    "2026",
+    "e3d1c8b7",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-07-14-8a5f3b20",
+   "stem": "2026-07-14-8a5f3b20",
+   "path": "episodic/sessions/2026-07-14-8a5f3b20.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-07-14",
+   "updated": "2026-07-14",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "07",
+    "14",
+    "2026",
+    "8a5f3b20",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-07-21-c9e04d17",
+   "stem": "2026-07-21-c9e04d17",
+   "path": "episodic/sessions/2026-07-21-c9e04d17.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-07-21",
+   "updated": "2026-07-21",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "07",
+    "2026",
+    "21",
+    "c9e04d17",
+    "user"
+   ]
+  },
+  {
+   "id": "2026-07-23-f10b7c65",
+   "stem": "2026-07-23-f10b7c65",
+   "path": "episodic/sessions/2026-07-23-f10b7c65.md",
+   "type": "capture",
+   "title": "user",
+   "aliases": [],
+   "salience": 5,
+   "created": "2026-07-23",
+   "updated": "2026-07-23",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "name_tokens": [
+    "07",
+    "2026",
+    "23",
+    "f10b7c65",
+    "user"
+   ]
+  },
+  {
+   "id": "goal-go-full-time-indie",
+   "stem": "go-full-time-indie",
+   "path": "goals/go-full-time-indie.md",
+   "type": "goal",
+   "title": "Go Full-Time Indie",
+   "aliases": [
+    "Go Full-Time Indie"
+   ],
+   "salience": 9,
+   "created": "2026-07-23",
+   "updated": "2026-07-23",
+   "facts": [
+    {
+     "key": "state",
+     "value": "drop contract work entirely by mid 2027 and live off the game",
+     "valid_from": "2026-07-23",
+     "valid_to": null,
+     "provenance": "2026-07-23-f10b7c65",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "07",
+    "2026",
+    "2027",
+    "23",
+    "by",
+    "contract",
+    "current",
+    "drop",
+    "entirely",
+    "f10b7c65",
+    "facts",
+    "from",
+    "full",
+    "game",
+    "go",
+    "history",
+    "indie",
+    "links",
+    "live",
+    "mid",
+    "off",
+    "provenance",
+    "state",
+    "time",
+    "valid",
+    "work"
+   ],
+   "name_tokens": [
+    "full",
+    "go",
+    "indie",
+    "time"
+   ]
+  },
+  {
+   "id": "goal-runway",
+   "stem": "runway",
+   "path": "goals/runway.md",
+   "type": "goal",
+   "title": "Runway",
+   "aliases": [
+    "Runway",
+    "savings"
+   ],
+   "salience": 9,
+   "created": "2026-04-08",
+   "updated": "2026-07-14",
+   "facts": [
+    {
+     "key": "state",
+     "value": "five months of savings after the Harbourlight invoice stalled",
+     "valid_from": "2026-07-14",
+     "valid_to": null,
+     "provenance": "2026-07-14-8a5f3b20",
+     "superseded": false
+    }
+   ],
+   "history": [
+    {
+     "key": "state",
+     "value": "nine months of savings at the current burn rate",
+     "valid_from": "2026-04-08",
+     "valid_to": "2026-07-14",
+     "provenance": "2026-04-08-9b0d34fe",
+     "superseded": true
+    }
+   ],
+   "n_facts": 1,
+   "tokens": [
+    "04",
+    "07",
+    "08",
+    "14",
+    "2026",
+    "8a5f3b20",
+    "9b0d34fe",
+    "after",
+    "burn",
+    "coldwater",
+    "current",
+    "decided",
+    "facts",
+    "five",
+    "from",
+    "harbourlight",
+    "history",
+    "invoice",
+    "links",
+    "months",
+    "nine",
+    "paused",
+    "provenance",
+    "rate",
+    "runway",
+    "savings",
+    "stalled",
+    "state",
+    "superseded",
+    "valid"
+   ],
+   "name_tokens": [
+    "runway",
+    "savings"
+   ]
+  },
+  {
+   "id": "goal-ship-the-tidewright-demo",
+   "stem": "ship-the-tidewright-demo",
+   "path": "goals/ship-the-tidewright-demo.md",
+   "type": "goal",
+   "title": "Ship the Tidewright Demo",
+   "aliases": [
+    "Ship the Tidewright Demo",
+    "the demo"
+   ],
+   "salience": 9,
+   "created": "2026-04-08",
+   "updated": "2026-07-05",
+   "facts": [
+    {
+     "key": "state",
+     "value": "October Next Fest window after the June slip",
+     "valid_from": "2026-07-05",
+     "valid_to": null,
+     "provenance": "2026-07-05-e3d1c8b7",
+     "superseded": false
+    }
+   ],
+   "history": [
+    {
+     "key": "state",
+     "value": "aiming at the June Next Fest window, twelve weeks out",
+     "valid_from": "2026-04-08",
+     "valid_to": "2026-07-05",
+     "provenance": "2026-04-08-9b0d34fe",
+     "superseded": true
+    }
+   ],
+   "n_facts": 1,
+   "tokens": [
+    "04",
+    "05",
+    "07",
+    "08",
+    "2026",
+    "9b0d34fe",
+    "after",
+    "aiming",
+    "committed",
+    "current",
+    "decided",
+    "demo",
+    "e3d1c8b7",
+    "facts",
+    "fest",
+    "from",
+    "history",
+    "june",
+    "links",
+    "next",
+    "october",
+    "out",
+    "provenance",
+    "ship",
+    "slip",
+    "slipped",
+    "state",
+    "superseded",
+    "tidewright",
+    "twelve",
+    "valid",
+    "weeks",
+    "window"
+   ],
+   "name_tokens": [
+    "demo",
+    "ship",
+    "tidewright"
+   ]
+  },
+  {
+   "id": "identity",
+   "stem": "identity",
+   "path": "identity.md",
+   "type": "identity-core",
+   "title": "Identity",
+   "aliases": [],
+   "salience": 10,
+   "created": "",
+   "updated": "2026-07-23",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "2023",
+    "2024",
+    "31",
+    "about",
+    "after",
+    "alone",
+    "always",
+    "answers",
+    "any",
+    "aotearoa",
+    "architecture",
+    "argument",
+    "art",
+    "audio",
+    "away",
+    "background",
+    "bad",
+    "before",
+    "build",
+    "by",
+    "calendar",
+    "can",
+    "cannot",
+    "cheapest",
+    "choice",
+    "collide",
+    "comes",
+    "comfortable",
+    "constraint",
+    "contract",
+    "contracts",
+    "crunch",
+    "cut",
+    "cutting",
+    "deal",
+    "deckbuilder",
+    "demonstration",
+    "design",
+    "developer",
+    "devlogs",
+    "did",
+    "disagreement",
+    "distrusts",
+    "does",
+    "event",
+    "every",
+    "exercise",
+    "exist",
+    "facts",
+    "feature",
+    "fenwick",
+    "fictional",
+    "fixed",
+    "freelance",
+    "front",
+    "game",
+    "godot",
+    "going",
+    "has",
+    "hit",
+    "how",
+    "hype",
+    "identity",
+    "invented",
+    "key",
+    "ladder",
+    "language",
+    "length",
+    "live",
+    "loses",
+    "mechanic",
+    "memory",
+    "mess",
+    "milestone",
+    "money",
+    "nadia",
+    "needs",
+    "never",
+    "new",
+    "no",
+    "now",
+    "number",
+    "often",
+    "once",
+    "open",
+    "ops",
+    "out",
+    "over",
+    "pays",
+    "person",
+    "persona",
+    "plain",
+    "plan",
+    "playable",
+    "playtest",
+    "postmortem",
+    "preferences",
+    "pricing",
+    "project",
+    "prototype",
+    "publisher",
+    "putting",
+    "quality",
+    "question",
+    "quote",
+    "revisiting",
+    "roadmap",
+    "roguelike",
+    "runway",
+    "scope",
+    "server",
+    "settled",
+    "ships",
+    "small",
+    "solo",
+    "source",
+    "standing",
+    "still",
+    "stings",
+    "studio",
+    "studios",
+    "talking",
+    "ten",
+    "themed",
+    "then",
+    "things",
+    "those",
+    "through",
+    "throw",
+    "tide",
+    "tidewright",
+    "tool",
+    "tools",
+    "two",
+    "unity",
+    "vault",
+    "wellington",
+    "when",
+    "which",
+    "while",
+    "why",
+    "will",
+    "work",
+    "works",
+    "worry",
+    "write",
+    "years",
+    "zealand"
+   ],
+   "name_tokens": [
+    "identity"
+   ]
+  },
+  {
+   "id": "now",
+   "stem": "now",
+   "path": "now.md",
+   "type": "identity-core",
+   "title": "Now",
+   "aliases": [],
+   "salience": 10,
+   "created": "",
+   "updated": "2026-07-23",
+   "facts": [],
+   "history": [],
+   "n_facts": 0,
+   "tokens": [
+    "07",
+    "15",
+    "2026",
+    "23",
+    "active",
+    "adeyemi",
+    "aimed",
+    "all",
+    "allowed",
+    "arcade",
+    "art",
+    "atlas",
+    "audio",
+    "barros",
+    "build",
+    "burn",
+    "by",
+    "call",
+    "clean",
+    "co",
+    "collaborators",
+    "constraints",
+    "contract",
+    "curated",
+    "date",
+    "dead",
+    "deciding",
+    "demo",
+    "demonstration",
+    "does",
+    "done",
+    "dormant",
+    "every",
+    "everything",
+    "extend",
+    "february",
+    "fest",
+    "fictional",
+    "file",
+    "finished",
+    "first",
+    "five",
+    "focus",
+    "games",
+    "group",
+    "half",
+    "harbourlight",
+    "hit",
+    "how",
+    "human",
+    "income",
+    "ines",
+    "june",
+    "just",
+    "kelp",
+    "key",
+    "live",
+    "locked",
+    "longshore",
+    "means",
+    "missed",
+    "mo",
+    "months",
+    "much",
+    "next",
+    "night",
+    "no",
+    "now",
+    "number",
+    "numbers",
+    "october",
+    "offer",
+    "okafor",
+    "one",
+    "only",
+    "op",
+    "open",
+    "or",
+    "out",
+    "part",
+    "paused",
+    "persona",
+    "pipeworks",
+    "playable",
+    "playtest",
+    "problem",
+    "questions",
+    "real",
+    "redesign",
+    "repo",
+    "running",
+    "runs",
+    "runway",
+    "schedule",
+    "scheduled",
+    "scope",
+    "script",
+    "september",
+    "shape",
+    "shelved",
+    "should",
+    "side",
+    "since",
+    "slip",
+    "source",
+    "state",
+    "stay",
+    "strangers",
+    "survive",
+    "take",
+    "thing",
+    "three",
+    "through",
+    "tide",
+    "tidewright",
+    "time",
+    "track",
+    "tuesday",
+    "wants",
+    "which",
+    "window",
+    "work",
+    "writes"
+   ],
+   "name_tokens": [
+    "now"
+   ]
+  },
+  {
+   "id": "organization-coldwater-interactive",
+   "stem": "coldwater-interactive",
+   "path": "organizations/coldwater-interactive.md",
+   "type": "organization",
+   "title": "Coldwater Interactive",
+   "aliases": [
+    "Coldwater Interactive",
+    "Coldwater"
+   ],
+   "salience": 5,
+   "created": "2026-02-03",
+   "updated": "2026-02-03",
+   "facts": [
+    {
+     "key": "relationship",
+     "value": "contract client for the Harbourlight UI rewrite",
+     "valid_from": "2026-02-03",
+     "valid_to": null,
+     "provenance": "2026-02-03-7d51e0ab",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "02",
+    "03",
+    "07",
+    "14",
+    "2026",
+    "7d51e0ab",
+    "client",
+    "coldwater",
+    "contract",
+    "current",
+    "decided",
+    "facts",
+    "from",
+    "fund",
+    "harbourlight",
+    "history",
+    "interactive",
+    "links",
+    "paused",
+    "provenance",
+    "relationship",
+    "rewrite",
+    "tidewright",
+    "took",
+    "ui",
+    "valid"
+   ],
+   "name_tokens": [
+    "coldwater",
+    "interactive"
+   ]
+  },
+  {
+   "id": "organization-longshore-games",
+   "stem": "longshore-games",
+   "path": "organizations/longshore-games.md",
+   "type": "organization",
+   "title": "Longshore Games",
+   "aliases": [
+    "Longshore Games",
+    "Longshore"
+   ],
+   "salience": 7,
+   "created": "2026-06-02",
+   "updated": "2026-07-21",
+   "facts": [
+    {
+     "key": "stance",
+     "value": "wanted for marketing reach, not for a milestone calendar",
+     "valid_from": "2026-06-02",
+     "valid_to": null,
+     "provenance": "2026-06-02-0d9a6b53",
+     "superseded": false
+    },
+    {
+     "key": "relationship",
+     "value": "asked for a September build; no offer and no numbers yet",
+     "valid_from": "2026-07-21",
+     "valid_to": null,
+     "provenance": "2026-07-21-c9e04d17",
+     "superseded": false
+    }
+   ],
+   "history": [
+    {
+     "key": "relationship",
+     "value": "interested publisher, nothing signed",
+     "valid_from": "2026-06-02",
+     "valid_to": "2026-07-21",
+     "provenance": "2026-06-02-0d9a6b53",
+     "superseded": true
+    }
+   ],
+   "n_facts": 2,
+   "tokens": [
+    "02",
+    "06",
+    "07",
+    "0d9a6b53",
+    "2026",
+    "21",
+    "asked",
+    "build",
+    "c9e04d17",
+    "calendar",
+    "contact",
+    "current",
+    "decided",
+    "facts",
+    "from",
+    "games",
+    "history",
+    "interested",
+    "links",
+    "longshore",
+    "made",
+    "marketing",
+    "milestone",
+    "no",
+    "nothing",
+    "numbers",
+    "offer",
+    "pitched",
+    "provenance",
+    "publisher",
+    "reach",
+    "relationship",
+    "september",
+    "signed",
+    "stance",
+    "superseded",
+    "tidewright",
+    "valid",
+    "wanted",
+    "yet"
+   ],
+   "name_tokens": [
+    "games",
+    "longshore"
+   ]
+  },
+  {
+   "id": "person-ines-barros",
+   "stem": "ines-barros",
+   "path": "people/ines-barros.md",
+   "type": "person",
+   "title": "Ines Barros",
+   "aliases": [
+    "Ines",
+    "Ines Barros"
+   ],
+   "salience": 7,
+   "created": "2026-05-02",
+   "updated": "2026-05-02",
+   "facts": [
+    {
+     "key": "role",
+     "value": "audio designer on Tidewright, owns the whole soundscape",
+     "valid_from": "2026-05-02",
+     "valid_to": null,
+     "provenance": "2026-05-02-a1b2c3d4",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "02",
+    "05",
+    "07",
+    "2026",
+    "a1b2c3d4",
+    "audio",
+    "barros",
+    "current",
+    "decided",
+    "demo",
+    "designer",
+    "facts",
+    "from",
+    "history",
+    "ines",
+    "joined",
+    "links",
+    "october",
+    "owns",
+    "provenance",
+    "role",
+    "slipped",
+    "soundscape",
+    "tidewright",
+    "valid",
+    "whole",
+    "window"
+   ],
+   "name_tokens": [
+    "barros",
+    "ines"
+   ]
+  },
+  {
+   "id": "person-june-okafor",
+   "stem": "june-okafor",
+   "path": "people/june-okafor.md",
+   "type": "person",
+   "title": "June Okafor",
+   "aliases": [
+    "June",
+    "June Okafor"
+   ],
+   "salience": 5,
+   "created": "2026-07-23",
+   "updated": "2026-07-23",
+   "facts": [
+    {
+     "key": "role",
+     "value": "illustrator producing the Tidewright key art, capsule and Steam page",
+     "valid_from": "2026-07-23",
+     "valid_to": null,
+     "provenance": "2026-07-23-f10b7c65",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "07",
+    "2026",
+    "23",
+    "art",
+    "capsule",
+    "commissioned",
+    "current",
+    "decided",
+    "f10b7c65",
+    "facts",
+    "from",
+    "history",
+    "illustrator",
+    "june",
+    "key",
+    "links",
+    "okafor",
+    "page",
+    "producing",
+    "provenance",
+    "role",
+    "steam",
+    "tidewright",
+    "valid"
+   ],
+   "name_tokens": [
+    "june",
+    "okafor"
+   ]
+  },
+  {
+   "id": "person-mo-adeyemi",
+   "stem": "mo-adeyemi",
+   "path": "people/mo-adeyemi.md",
+   "type": "person",
+   "title": "Mo Adeyemi",
+   "aliases": [
+    "Mo",
+    "Mo Adeyemi"
+   ],
+   "salience": 6,
+   "created": "2026-05-30",
+   "updated": "2026-05-30",
+   "facts": [
+    {
+     "key": "role",
+     "value": "runs the Tuesday playtest group, the first rung of the playtest ladder",
+     "valid_from": "2026-05-30",
+     "valid_to": null,
+     "provenance": "2026-05-30-b7c2d5e1",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "05",
+    "2026",
+    "30",
+    "adeyemi",
+    "b7c2d5e1",
+    "current",
+    "decided",
+    "facts",
+    "first",
+    "formalised",
+    "from",
+    "group",
+    "history",
+    "ladder",
+    "links",
+    "mo",
+    "playtest",
+    "provenance",
+    "role",
+    "rung",
+    "runs",
+    "tuesday",
+    "valid"
+   ],
+   "name_tokens": [
+    "adeyemi",
+    "mo"
+   ]
+  },
+  {
+   "id": "person-priya-raman",
+   "stem": "priya-raman",
+   "path": "people/priya-raman.md",
+   "type": "person",
+   "title": "Priya Raman",
+   "aliases": [
+    "Priya",
+    "Priya Raman"
+   ],
+   "salience": 5,
+   "created": "2026-02-03",
+   "updated": "2026-07-14",
+   "facts": [
+    {
+     "key": "role",
+     "value": "producer at Coldwater Interactive, the contact on Harbourlight",
+     "valid_from": "2026-02-03",
+     "valid_to": null,
+     "provenance": "2026-02-03-7d51e0ab",
+     "superseded": false
+    },
+    {
+     "key": "conduct",
+     "value": "gave straight early warning about the pause",
+     "valid_from": "2026-07-14",
+     "valid_to": null,
+     "provenance": "2026-07-14-8a5f3b20",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 2,
+   "tokens": [
+    "02",
+    "03",
+    "07",
+    "14",
+    "2026",
+    "7d51e0ab",
+    "8a5f3b20",
+    "about",
+    "coldwater",
+    "conduct",
+    "contact",
+    "current",
+    "decided",
+    "early",
+    "facts",
+    "from",
+    "gave",
+    "harbourlight",
+    "history",
+    "interactive",
+    "links",
+    "pause",
+    "paused",
+    "priya",
+    "producer",
+    "provenance",
+    "raman",
+    "role",
+    "straight",
+    "valid",
+    "warning"
+   ],
+   "name_tokens": [
+    "priya",
+    "raman"
+   ]
+  },
+  {
+   "id": "person-radek-novak",
+   "stem": "radek-novak",
+   "path": "people/radek-novak.md",
+   "type": "person",
+   "title": "Radek Novak",
+   "aliases": [
+    "Radek",
+    "Radek Novak"
+   ],
+   "salience": 6,
+   "created": "2026-06-02",
+   "updated": "2026-07-21",
+   "facts": [
+    {
+     "key": "role",
+     "value": "publisher scout at Longshore Games",
+     "valid_from": "2026-06-02",
+     "valid_to": null,
+     "provenance": "2026-06-02-0d9a6b53",
+     "superseded": false
+    },
+    {
+     "key": "ask",
+     "value": "wants a playable build by 15 September",
+     "valid_from": "2026-07-21",
+     "valid_to": null,
+     "provenance": "2026-07-21-c9e04d17",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 2,
+   "tokens": [
+    "02",
+    "06",
+    "07",
+    "0d9a6b53",
+    "15",
+    "2026",
+    "21",
+    "ask",
+    "build",
+    "by",
+    "c9e04d17",
+    "contact",
+    "current",
+    "decided",
+    "facts",
+    "from",
+    "games",
+    "history",
+    "links",
+    "longshore",
+    "made",
+    "novak",
+    "pitched",
+    "playable",
+    "provenance",
+    "publisher",
+    "radek",
+    "role",
+    "scout",
+    "september",
+    "tidewright",
+    "valid",
+    "wants"
+   ],
+   "name_tokens": [
+    "novak",
+    "radek"
+   ]
+  },
+  {
+   "id": "project-harbourlight",
+   "stem": "harbourlight",
+   "path": "projects/harbourlight.md",
+   "type": "project",
+   "title": "Harbourlight",
+   "aliases": [
+    "Harbourlight",
+    "the Coldwater contract"
+   ],
+   "salience": 6,
+   "created": "2026-02-03",
+   "updated": "2026-07-14",
+   "facts": [
+    {
+     "key": "purpose",
+     "value": "contract work whose only job is funding Tidewright",
+     "valid_from": "2026-02-03",
+     "valid_to": null,
+     "provenance": "2026-02-03-7d51e0ab",
+     "superseded": false
+    },
+    {
+     "key": "status",
+     "value": "paused by Coldwater Interactive after their milestone slipped",
+     "valid_from": "2026-07-14",
+     "valid_to": null,
+     "provenance": "2026-07-14-8a5f3b20",
+     "superseded": false
+    }
+   ],
+   "history": [
+    {
+     "key": "status",
+     "value": "active contract, three days a week until August",
+     "valid_from": "2026-02-03",
+     "valid_to": "2026-07-14",
+     "provenance": "2026-02-03-7d51e0ab",
+     "superseded": true
+    }
+   ],
+   "n_facts": 2,
+   "tokens": [
+    "02",
+    "03",
+    "07",
+    "14",
+    "2026",
+    "7d51e0ab",
+    "8a5f3b20",
+    "active",
+    "after",
+    "august",
+    "by",
+    "coldwater",
+    "contract",
+    "current",
+    "days",
+    "decided",
+    "facts",
+    "from",
+    "fund",
+    "funding",
+    "harbourlight",
+    "history",
+    "interactive",
+    "job",
+    "links",
+    "milestone",
+    "only",
+    "paused",
+    "provenance",
+    "purpose",
+    "slipped",
+    "status",
+    "superseded",
+    "their",
+    "three",
+    "tidewright",
+    "took",
+    "until",
+    "valid",
+    "week",
+    "whose",
+    "work"
+   ],
+   "name_tokens": [
+    "coldwater",
+    "contract",
+    "harbourlight"
+   ]
+  },
+  {
+   "id": "project-kelp-atlas",
+   "stem": "kelp-atlas",
+   "path": "projects/kelp-atlas.md",
+   "type": "project",
+   "title": "Kelp Atlas",
+   "aliases": [
+    "Kelp Atlas"
+   ],
+   "salience": 3,
+   "created": "2025-09-04",
+   "updated": "2026-02-20",
+   "facts": [
+    {
+     "key": "status",
+     "value": "dormant, shelved: two art projects and a contract at once was too many",
+     "valid_from": "2026-02-20",
+     "valid_to": null,
+     "provenance": "2026-02-20-5c8e77d2",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "02",
+    "20",
+    "2026",
+    "5c8e77d2",
+    "art",
+    "atlas",
+    "contract",
+    "current",
+    "decided",
+    "dormant",
+    "facts",
+    "from",
+    "history",
+    "kelp",
+    "links",
+    "many",
+    "once",
+    "projects",
+    "provenance",
+    "shelved",
+    "status",
+    "too",
+    "two",
+    "valid"
+   ],
+   "name_tokens": [
+    "atlas",
+    "kelp"
+   ]
+  },
+  {
+   "id": "project-pipeworks",
+   "stem": "pipeworks",
+   "path": "projects/pipeworks.md",
+   "type": "project",
+   "title": "Pipeworks",
+   "aliases": [
+    "Pipeworks"
+   ],
+   "salience": 5,
+   "created": "2026-05-20",
+   "updated": "2026-06-11",
+   "facts": [
+    {
+     "key": "origin",
+     "value": "extracted from the Tidewright build scripts",
+     "valid_from": "2026-05-20",
+     "valid_to": null,
+     "provenance": "2026-05-20-6e4f8a09",
+     "superseded": false
+    },
+    {
+     "key": "status",
+     "value": "public under the MIT licence",
+     "valid_from": "2026-06-11",
+     "valid_to": null,
+     "provenance": "2026-06-11-4a7e2f60",
+     "superseded": false
+    },
+    {
+     "key": "maintenance",
+     "value": "finished: bug reports accepted, feature requests declined",
+     "valid_from": "2026-06-11",
+     "valid_to": null,
+     "provenance": "2026-06-11-4a7e2f60",
+     "superseded": false
+    }
+   ],
+   "history": [
+    {
+     "key": "status",
+     "value": "internal tool, not public",
+     "valid_from": "2026-05-20",
+     "valid_to": "2026-06-11",
+     "provenance": "2026-05-20-6e4f8a09",
+     "superseded": true
+    }
+   ],
+   "n_facts": 3,
+   "tokens": [
+    "05",
+    "06",
+    "11",
+    "20",
+    "2026",
+    "4a7e2f60",
+    "6e4f8a09",
+    "accepted",
+    "bug",
+    "build",
+    "current",
+    "decided",
+    "declined",
+    "extracted",
+    "facts",
+    "feature",
+    "finished",
+    "from",
+    "history",
+    "internal",
+    "licence",
+    "links",
+    "maintenance",
+    "mit",
+    "open",
+    "origin",
+    "pipeworks",
+    "provenance",
+    "public",
+    "reports",
+    "requests",
+    "scripts",
+    "sourced",
+    "status",
+    "superseded",
+    "tidewright",
+    "tool",
+    "under",
+    "valid"
+   ],
+   "name_tokens": [
+    "pipeworks"
+   ]
+  },
+  {
+   "id": "project-tidewright",
+   "stem": "tidewright",
+   "path": "projects/tidewright.md",
+   "type": "project",
+   "title": "Tidewright",
+   "aliases": [
+    "Tidewright",
+    "the game"
+   ],
+   "salience": 9,
+   "created": "2026-01-15",
+   "updated": "2026-07-23",
+   "facts": [
+    {
+     "key": "genre",
+     "value": "roguelike deckbuilder built in Godot 4",
+     "valid_from": "2026-01-15",
+     "valid_to": null,
+     "provenance": "2026-01-15-3f2a91c4",
+     "superseded": false
+    },
+    {
+     "key": "team",
+     "value": "Ines Barros on audio, part time and paid per delivery",
+     "valid_from": "2026-05-02",
+     "valid_to": null,
+     "provenance": "2026-05-02-a1b2c3d4",
+     "superseded": false
+    },
+    {
+     "key": "scope",
+     "value": "solo only for the demo, co-op deferred and probably cut",
+     "valid_from": "2026-06-18",
+     "valid_to": null,
+     "provenance": "2026-06-18-7f0e1d2c",
+     "superseded": false
+    },
+    {
+     "key": "mechanic",
+     "value": "flood is player-driven via the tide track",
+     "valid_from": "2026-06-25",
+     "valid_to": null,
+     "provenance": "2026-06-25-2c6b9d84",
+     "superseded": false
+    },
+    {
+     "key": "target",
+     "value": "demo build for the October Next Fest window",
+     "valid_from": "2026-07-05",
+     "valid_to": null,
+     "provenance": "2026-07-05-e3d1c8b7",
+     "superseded": false
+    },
+    {
+     "key": "art",
+     "value": "key art commissioned from June Okafor",
+     "valid_from": "2026-07-23",
+     "valid_to": null,
+     "provenance": "2026-07-23-f10b7c65",
+     "superseded": false
+    }
+   ],
+   "history": [
+    {
+     "key": "target",
+     "value": "demo build for the June Next Fest window",
+     "valid_from": "2026-04-08",
+     "valid_to": "2026-07-05",
+     "provenance": "2026-04-08-9b0d34fe",
+     "superseded": true
+    }
+   ],
+   "n_facts": 6,
+   "tokens": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "15",
+    "18",
+    "20",
+    "2026",
+    "23",
+    "25",
+    "2c6b9d84",
+    "30",
+    "3f2a91c4",
+    "7f0e1d2c",
+    "9b0d34fe",
+    "a1b2c3d4",
+    "art",
+    "audio",
+    "barros",
+    "build",
+    "built",
+    "co",
+    "coldwater",
+    "commissioned",
+    "committed",
+    "contact",
+    "contract",
+    "current",
+    "cut",
+    "decided",
+    "deckbuilder",
+    "deferred",
+    "delivery",
+    "demo",
+    "driven",
+    "e3d1c8b7",
+    "extracted",
+    "f10b7c65",
+    "facts",
+    "fest",
+    "flood",
+    "formalised",
+    "from",
+    "fund",
+    "games",
+    "genre",
+    "godot",
+    "history",
+    "ines",
+    "joined",
+    "june",
+    "key",
+    "ladder",
+    "links",
+    "longshore",
+    "made",
+    "mechanic",
+    "next",
+    "october",
+    "okafor",
+    "only",
+    "op",
+    "paid",
+    "part",
+    "per",
+    "pipeworks",
+    "player",
+    "playtest",
+    "probably",
+    "provenance",
+    "replaced",
+    "roguelike",
+    "scope",
+    "slipped",
+    "solo",
+    "started",
+    "superseded",
+    "target",
+    "team",
+    "tide",
+    "tidewright",
+    "time",
+    "timer",
+    "took",
+    "track",
+    "valid",
+    "via",
+    "window"
+   ],
+   "name_tokens": [
+    "game",
+    "tidewright"
+   ]
+  },
+  {
+   "id": "skill-godot",
+   "stem": "godot",
+   "path": "skills/godot.md",
+   "type": "skill",
+   "title": "Godot",
+   "aliases": [
+    "Godot",
+    "GDScript"
+   ],
+   "salience": 8,
+   "created": "2026-01-15",
+   "updated": "2026-01-15",
+   "facts": [
+    {
+     "key": "usage",
+     "value": "primary stack: Godot 4 with GDScript for gameplay",
+     "valid_from": "2026-01-15",
+     "valid_to": null,
+     "provenance": "2026-01-15-3f2a91c4",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "01",
+    "15",
+    "2026",
+    "3f2a91c4",
+    "current",
+    "facts",
+    "from",
+    "gameplay",
+    "gdscript",
+    "godot",
+    "history",
+    "links",
+    "primary",
+    "provenance",
+    "stack",
+    "usage",
+    "valid"
+   ],
+   "name_tokens": [
+    "gdscript",
+    "godot"
+   ]
+  },
+  {
+   "id": "skill-procedural-generation",
+   "stem": "procedural-generation",
+   "path": "skills/procedural-generation.md",
+   "type": "skill",
+   "title": "Procedural Generation",
+   "aliases": [
+    "Procedural Generation",
+    "procgen"
+   ],
+   "salience": 6,
+   "created": "2025-09-04",
+   "updated": "2026-02-20",
+   "facts": [
+    {
+     "key": "usage",
+     "value": "noise and coral generation work from Kelp Atlas, to be reused for tide rendering",
+     "valid_from": "2026-02-20",
+     "valid_to": null,
+     "provenance": "2026-02-20-5c8e77d2",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "02",
+    "20",
+    "2026",
+    "5c8e77d2",
+    "atlas",
+    "be",
+    "coral",
+    "current",
+    "facts",
+    "from",
+    "generation",
+    "history",
+    "kelp",
+    "links",
+    "noise",
+    "procedural",
+    "provenance",
+    "rendering",
+    "reused",
+    "tide",
+    "usage",
+    "valid",
+    "work"
+   ],
+   "name_tokens": [
+    "generation",
+    "procedural",
+    "procgen"
+   ]
+  },
+  {
+   "id": "skill-rust",
+   "stem": "rust",
+   "path": "skills/rust.md",
+   "type": "skill",
+   "title": "Rust",
+   "aliases": [
+    "Rust"
+   ],
+   "salience": 5,
+   "created": "2026-01-15",
+   "updated": "2026-01-15",
+   "facts": [
+    {
+     "key": "usage",
+     "value": "held in reserve for the simulation hot path if GDScript gets slow",
+     "valid_from": "2026-01-15",
+     "valid_to": null,
+     "provenance": "2026-01-15-3f2a91c4",
+     "superseded": false
+    }
+   ],
+   "history": [],
+   "n_facts": 1,
+   "tokens": [
+    "01",
+    "15",
+    "2026",
+    "3f2a91c4",
+    "current",
+    "facts",
+    "from",
+    "gdscript",
+    "gets",
+    "held",
+    "history",
+    "hot",
+    "if",
+    "links",
+    "path",
+    "provenance",
+    "reserve",
+    "rust",
+    "simulation",
+    "slow",
+    "usage",
+    "valid"
+   ],
+   "name_tokens": [
+    "rust"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "src": "playtest-ladder",
+   "dst": "2026-05-30-b7c2d5e1",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "playtest-ladder",
+   "dst": "2026-05-30-formalised-the-playtest-ladder",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "playtest-ladder",
+   "dst": "2026-06-25-replaced-the-flood-timer-with-a-tide-track",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "playtest-ladder",
+   "dst": "2026-05-30-b7c2d5e1",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "playtest-ladder",
+   "dst": "2026-05-30-b7c2d5e1",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "slow-build",
+   "dst": "2026-05-30-b7c2d5e1",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "slow-build",
+   "dst": "2026-05-30-b7c2d5e1",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "tide-loop",
+   "dst": "2026-01-15-3f2a91c4",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tide-loop",
+   "dst": "2026-06-25-2c6b9d84",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tide-loop",
+   "dst": "2026-06-25-replaced-the-flood-timer-with-a-tide-track",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tide-loop",
+   "dst": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tide-loop",
+   "dst": "2026-06-25-2c6b9d84",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "2026-01-15-started-tidewright",
+   "dst": "2026-01-15-3f2a91c4",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-01-15-started-tidewright",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-02-03-took-the-coldwater-contract-to-fund-tidewright",
+   "dst": "2026-02-03-7d51e0ab",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-02-03-took-the-coldwater-contract-to-fund-tidewright",
+   "dst": "coldwater-interactive",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-02-03-took-the-coldwater-contract-to-fund-tidewright",
+   "dst": "harbourlight",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-02-03-took-the-coldwater-contract-to-fund-tidewright",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-02-20-shelved-kelp-atlas",
+   "dst": "2026-02-20-5c8e77d2",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-02-20-shelved-kelp-atlas",
+   "dst": "kelp-atlas",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-04-08-committed-to-the-june-demo-window",
+   "dst": "2026-04-08-9b0d34fe",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-04-08-committed-to-the-june-demo-window",
+   "dst": "ship-the-tidewright-demo",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-04-08-committed-to-the-june-demo-window",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-02-ines-barros-joined-tidewright-for-audio",
+   "dst": "2026-05-02-a1b2c3d4",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-02-ines-barros-joined-tidewright-for-audio",
+   "dst": "ines-barros",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-02-ines-barros-joined-tidewright-for-audio",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-20-extracted-pipeworks-from-tidewright",
+   "dst": "2026-05-20-6e4f8a09",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-20-extracted-pipeworks-from-tidewright",
+   "dst": "pipeworks",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-20-extracted-pipeworks-from-tidewright",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-30-formalised-the-playtest-ladder",
+   "dst": "2026-05-30-b7c2d5e1",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-30-formalised-the-playtest-ladder",
+   "dst": "mo-adeyemi",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-30-formalised-the-playtest-ladder",
+   "dst": "playtest-ladder",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-05-30-formalised-the-playtest-ladder",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-02-longshore-games-made-contact",
+   "dst": "2026-06-02-0d9a6b53",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-02-longshore-games-made-contact",
+   "dst": "longshore-games",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-02-longshore-games-made-contact",
+   "dst": "radek-novak",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-02-longshore-games-made-contact",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-11-open-sourced-pipeworks-under-mit",
+   "dst": "2026-06-11-4a7e2f60",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-11-open-sourced-pipeworks-under-mit",
+   "dst": "pipeworks",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-18-cut-co-op-from-the-tidewright-demo",
+   "dst": "2026-06-18-7f0e1d2c",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-18-cut-co-op-from-the-tidewright-demo",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-25-replaced-the-flood-timer-with-a-tide-track",
+   "dst": "2026-06-25-2c6b9d84",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-25-replaced-the-flood-timer-with-a-tide-track",
+   "dst": "playtest-ladder",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-25-replaced-the-flood-timer-with-a-tide-track",
+   "dst": "tide-loop",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-06-25-replaced-the-flood-timer-with-a-tide-track",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-05-slipped-the-demo-to-the-october-window",
+   "dst": "2026-07-05-e3d1c8b7",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-05-slipped-the-demo-to-the-october-window",
+   "dst": "ines-barros",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-05-slipped-the-demo-to-the-october-window",
+   "dst": "ship-the-tidewright-demo",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-05-slipped-the-demo-to-the-october-window",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-14-coldwater-paused-harbourlight",
+   "dst": "2026-07-14-8a5f3b20",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-14-coldwater-paused-harbourlight",
+   "dst": "coldwater-interactive",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-14-coldwater-paused-harbourlight",
+   "dst": "harbourlight",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-14-coldwater-paused-harbourlight",
+   "dst": "priya-raman",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-14-coldwater-paused-harbourlight",
+   "dst": "runway",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "dst": "2026-07-21-c9e04d17",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "dst": "longshore-games",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "dst": "radek-novak",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "dst": "tide-loop",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-23-commissioned-key-art-from-june-okafor",
+   "dst": "2026-07-23-f10b7c65",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-23-commissioned-key-art-from-june-okafor",
+   "dst": "june-okafor",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "2026-07-23-commissioned-key-art-from-june-okafor",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "go-full-time-indie",
+   "dst": "2026-07-23-f10b7c65",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "go-full-time-indie",
+   "dst": "2026-07-23-f10b7c65",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "runway",
+   "dst": "2026-04-08-9b0d34fe",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "runway",
+   "dst": "2026-07-14-8a5f3b20",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "runway",
+   "dst": "2026-07-14-coldwater-paused-harbourlight",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "runway",
+   "dst": "2026-07-14-8a5f3b20",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "ship-the-tidewright-demo",
+   "dst": "2026-04-08-9b0d34fe",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "ship-the-tidewright-demo",
+   "dst": "2026-04-08-committed-to-the-june-demo-window",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "ship-the-tidewright-demo",
+   "dst": "2026-07-05-e3d1c8b7",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "ship-the-tidewright-demo",
+   "dst": "2026-07-05-slipped-the-demo-to-the-october-window",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "ship-the-tidewright-demo",
+   "dst": "2026-07-05-e3d1c8b7",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "identity",
+   "dst": "playtest-ladder",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "identity",
+   "dst": "tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "coldwater-interactive",
+   "dst": "2026-02-03-7d51e0ab",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "coldwater-interactive",
+   "dst": "2026-02-03-took-the-coldwater-contract-to-fund-tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "coldwater-interactive",
+   "dst": "2026-07-14-coldwater-paused-harbourlight",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "coldwater-interactive",
+   "dst": "2026-02-03-7d51e0ab",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "longshore-games",
+   "dst": "2026-06-02-0d9a6b53",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "longshore-games",
+   "dst": "2026-06-02-longshore-games-made-contact",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "longshore-games",
+   "dst": "2026-07-21-c9e04d17",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "longshore-games",
+   "dst": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "longshore-games",
+   "dst": "2026-06-02-0d9a6b53",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "longshore-games",
+   "dst": "2026-07-21-c9e04d17",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "ines-barros",
+   "dst": "2026-05-02-a1b2c3d4",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "ines-barros",
+   "dst": "2026-05-02-ines-barros-joined-tidewright-for-audio",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "ines-barros",
+   "dst": "2026-07-05-slipped-the-demo-to-the-october-window",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "ines-barros",
+   "dst": "2026-05-02-a1b2c3d4",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "june-okafor",
+   "dst": "2026-07-23-commissioned-key-art-from-june-okafor",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "june-okafor",
+   "dst": "2026-07-23-f10b7c65",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "june-okafor",
+   "dst": "2026-07-23-f10b7c65",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "mo-adeyemi",
+   "dst": "2026-05-30-b7c2d5e1",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "mo-adeyemi",
+   "dst": "2026-05-30-formalised-the-playtest-ladder",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "mo-adeyemi",
+   "dst": "2026-05-30-b7c2d5e1",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "priya-raman",
+   "dst": "2026-02-03-7d51e0ab",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "priya-raman",
+   "dst": "2026-07-14-8a5f3b20",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "priya-raman",
+   "dst": "2026-07-14-coldwater-paused-harbourlight",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "priya-raman",
+   "dst": "2026-02-03-7d51e0ab",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "priya-raman",
+   "dst": "2026-07-14-8a5f3b20",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "radek-novak",
+   "dst": "2026-06-02-0d9a6b53",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "radek-novak",
+   "dst": "2026-06-02-longshore-games-made-contact",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "radek-novak",
+   "dst": "2026-07-21-c9e04d17",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "radek-novak",
+   "dst": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "radek-novak",
+   "dst": "2026-06-02-0d9a6b53",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "radek-novak",
+   "dst": "2026-07-21-c9e04d17",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "harbourlight",
+   "dst": "2026-02-03-7d51e0ab",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "harbourlight",
+   "dst": "2026-02-03-took-the-coldwater-contract-to-fund-tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "harbourlight",
+   "dst": "2026-07-14-8a5f3b20",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "harbourlight",
+   "dst": "2026-07-14-coldwater-paused-harbourlight",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "harbourlight",
+   "dst": "2026-02-03-7d51e0ab",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "harbourlight",
+   "dst": "2026-07-14-8a5f3b20",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "kelp-atlas",
+   "dst": "2026-02-20-5c8e77d2",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "kelp-atlas",
+   "dst": "2026-02-20-shelved-kelp-atlas",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "kelp-atlas",
+   "dst": "2026-02-20-5c8e77d2",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "pipeworks",
+   "dst": "2026-05-20-6e4f8a09",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "pipeworks",
+   "dst": "2026-05-20-extracted-pipeworks-from-tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "pipeworks",
+   "dst": "2026-06-11-4a7e2f60",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "pipeworks",
+   "dst": "2026-06-11-open-sourced-pipeworks-under-mit",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "pipeworks",
+   "dst": "2026-05-20-6e4f8a09",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "pipeworks",
+   "dst": "2026-06-11-4a7e2f60",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "pipeworks",
+   "dst": "2026-06-11-4a7e2f60",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-01-15-3f2a91c4",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-01-15-started-tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-02-03-took-the-coldwater-contract-to-fund-tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-04-08-9b0d34fe",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-04-08-committed-to-the-june-demo-window",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-05-02-a1b2c3d4",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-05-02-ines-barros-joined-tidewright-for-audio",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-05-20-extracted-pipeworks-from-tidewright",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-05-30-formalised-the-playtest-ladder",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-06-02-longshore-games-made-contact",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-06-18-7f0e1d2c",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-06-18-cut-co-op-from-the-tidewright-demo",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-06-25-2c6b9d84",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-06-25-replaced-the-flood-timer-with-a-tide-track",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-07-05-e3d1c8b7",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-07-05-slipped-the-demo-to-the-october-window",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-07-21-pitched-tidewright-to-longshore-games",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-07-23-commissioned-key-art-from-june-okafor",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-07-23-f10b7c65",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-01-15-3f2a91c4",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-05-02-a1b2c3d4",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-06-18-7f0e1d2c",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-06-25-2c6b9d84",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-07-05-e3d1c8b7",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "tidewright",
+   "dst": "2026-07-23-f10b7c65",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "godot",
+   "dst": "2026-01-15-3f2a91c4",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "godot",
+   "dst": "2026-01-15-3f2a91c4",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "procedural-generation",
+   "dst": "2026-02-20-5c8e77d2",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "procedural-generation",
+   "dst": "2026-02-20-5c8e77d2",
+   "rel": "provenance",
+   "resolved": true
+  },
+  {
+   "src": "rust",
+   "dst": "2026-01-15-3f2a91c4",
+   "rel": "links_to",
+   "resolved": true
+  },
+  {
+   "src": "rust",
+   "dst": "2026-01-15-3f2a91c4",
+   "rel": "provenance",
+   "resolved": true
+  }
+ ]
+}

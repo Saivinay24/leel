@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' width='16' height='16' role='img' aria-label='leel'%3E%3Ctitle%3Eleel%3C/title%3E%3Crect width='16' height='16' rx='3.2' fill='#08090b'/%3E%3Cg fill='#ecd79b'%3E%3Crect x='1.5' y='3' width='1.5' height='10'/%3E%3Crect x='13' y='3' width='1.5' height='10'/%3E%3C/g%3E%3Cg fill='none' stroke='#ecd79b' stroke-width='1.2'%3E%3Cpath d='M7.100 7.6A1.55 1.55 0 1 0 6.439 8.870'/%3E%3Cpath d='M3.485 7.6H7.615'/%3E%3Cpath d='M12.000 7.6A1.55 1.55 0 1 0 11.339 8.870'/%3E%3Cpath d='M8.385 7.6H12.515'/%3E%3C/g%3E%3C/svg%3E">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#08090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Leel">
+<title>Leel</title>
+<link rel="stylesheet" href="/ui/vendor/xterm.css">
+<link rel="stylesheet" href="/ui/phone.css">
+</head>
+<body>
+<!--
+  Leel on your phone. The same clone session as the window on the Mac, with the
+  same memory: what you say here shows up there, and the other way round.
+
+    top      which session you are talking to (tap to switch, or to watch it)
+    middle   the orb and its feeling, then the conversation
+    bottom   type, hold the mic to talk, or start a call (hands-free)
+
+  A call is a real-time WebRTC connection straight to the Mac (call.py): no
+  phone network, nothing in between. The screen button watches the Mac.
+-->
+<header class="bar">
+  <span class="brand"><span class="dot" id="dot"></span>mem</span>
+  <button class="screen-btn" id="screen-btn" type="button" aria-label="Watch the Mac's screen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>
+  </button>
+  <button class="target" id="target" type="button" aria-haspopup="dialog">
+    <span class="target-k">talking to</span>
+    <span class="target-v" id="target-v">—</span>
+  </button>
+</header>
+
+<section class="stage" id="stage">
+  <canvas id="orb" width="200" height="200" aria-hidden="true"></canvas>
+  <div class="orb-state" id="orb-state">connecting</div>
+  <div class="feel-line"><span class="feel-k">feeling</span> <span id="feel-now">calm</span></div>
+  <div class="call-meta" id="call-meta"><span id="call-time">0:00</span> · on a call<span id="call-lag"></span></div>
+  <p class="caption you" id="cap-you"></p>
+  <p class="caption clone" id="cap-clone"></p>
+  <details class="feel-box" id="feel-box" hidden><summary></summary><ul class="emo-rows" id="emo-rows"></ul></details>
+</section>
+
+<div class="hands-ask" id="hands-ask" role="alertdialog" aria-labelledby="hands-ask-what" hidden>
+  <div class="hands-ask-k" id="hands-ask-k">can i</div>
+  <div class="hands-ask-what" id="hands-ask-what"></div>
+  <div class="hands-ask-btns">
+    <button type="button" data-a="deny">no</button>
+    <button type="button" data-a="allow" class="yes">yes</button>
+    <button type="button" data-a="trust" id="hands-trust">yes · 10m</button>
+  </div>
+</div>
+
+<ol class="chat" id="chat" aria-live="polite">
+  <li class="empty" id="chat-empty">Hold the mic and talk, or type. Tap <b>call</b> to talk hands-free.</li>
+</ol>
+
+<div class="keys" id="keys" hidden>
+  <span class="keys-k" id="keys-k">needs you</span>
+  <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+  <button data-k="esc">esc</button><button data-k="enter">enter</button>
+  <button data-view="1">view</button>
+</div>
+
+<footer class="dock">
+  <form class="prompt" id="form" autocomplete="off">
+    <input id="input" type="text" placeholder="Message your clone" enterkeyhint="send" aria-label="Message">
+    <button class="send" type="submit" aria-label="Send">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </form>
+  <div class="talk">
+    <button class="stop" id="stop" type="button" title="Interrupt the session">stop</button>
+    <button class="mic" id="mic" type="button" aria-label="Hold to talk">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <button class="call" id="call" type="button" aria-pressed="false">call</button>
+  </div>
+  <div class="hint" id="hint">hold to talk</div>
+  <div class="hands">
+    <div class="hands-head"><span class="hands-k">hands</span> <span class="hands-desc" id="hands-desc">how much the AI may do on its own</span></div>
+    <div class="hands-seg" id="hands-seg" role="radiogroup" aria-label="Hands: how much the AI may do on its own">
+      <button type="button" role="radio" data-lv="off">off</button>
+      <button type="button" role="radio" data-lv="watch">watch</button>
+      <button type="button" role="radio" data-lv="ask">ask</button>
+      <button type="button" role="radio" data-lv="free">free</button>
+    </div>
+  </div>
+</footer>
+
+<footer class="callbar" id="callbar">
+  <button type="button" id="c-mute" aria-pressed="false"><span class="ic">&#9679;</span>mute</button>
+  <button type="button" id="c-screen"><span class="ic">&#9634;</span>screen</button>
+  <button type="button" id="c-stop"><span class="ic">&#9632;</span>stop</button>
+  <button type="button" id="c-end" class="end"><span class="ic">&#10005;</span>end</button>
+</footer>
+
+<dialog id="sessions">
+  <div class="sheet-head"><span>sessions</span><button type="button" id="sess-close" aria-label="Close">&#10005;</button></div>
+  <ul class="rows" id="sess-rows"></ul>
+</dialog>
+
+<dialog id="term-dlg" class="term-dlg">
+  <div class="sheet-head"><span id="term-title">session</span><button type="button" id="term-close" aria-label="Close">&#10005;</button></div>
+  <div id="term"></div>
+  <div class="keys inline">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="up">&uarr;</button><button data-k="down">&darr;</button>
+    <button data-k="esc">esc</button><button data-k="enter">enter</button>
+  </div>
+</dialog>
+
+<dialog id="screen-dlg" class="screen-dlg">
+  <div class="sheet-head"><span id="screen-title">mac screen · view only</span><button type="button" id="screen-close" aria-label="Close">&#10005;</button></div>
+  <div class="screen-wrap" id="screen-wrap"><img id="screen-img" alt="The Mac's screen"><p class="screen-msg" id="screen-msg">connecting…</p></div>
+</dialog>
+
+<audio id="player" playsinline></audio>
+<audio id="remote" autoplay playsinline></audio>
+<script src="/ui/vendor/xterm.js"></script>
+<script src="/ui/orb.js"></script>
+<script src="/ui/mesh.js"></script>
+<script src="/ui/feel.js"></script>
+<script src="/ui/phone.js"></script>
+</body>
+</html>

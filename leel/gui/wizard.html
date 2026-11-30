@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Leel Setup</title>
+<style>
+  /* Dark glass panels, blur backdrop, a rotating conic-gradient orb as a
+     status indicator, monospace action feed. This is a normal titled and
+     resizable wizard window, not a frameless overlay, so there is no drag or
+     transparency handling to worry about here. */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: #0a0d14; color: rgba(230,240,255,0.92);
+    font-family: -apple-system, "SF Pro Display", Helvetica, sans-serif;
+    overflow: hidden; }
+  #app { height: 100%; display: flex; flex-direction: column; }
+
+  #topbar { display: flex; align-items: center; gap: 14px; padding: 16px 22px;
+    border-bottom: 1px solid rgba(130,200,255,0.10); }
+  #titlewrap { flex: 1; }
+  #title { font-size: 15px; font-weight: 600; letter-spacing: 0.3px; }
+  #subtitle { font-size: 11.5px; color: rgba(170,200,230,0.5); margin-top: 2px; }
+  #steps { display: flex; gap: 6px; }
+  .step-dot { width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(255,255,255,0.14); transition: background 0.3s; }
+  .step-dot.active { background: rgba(140,210,255,0.9); }
+  .step-dot.done { background: rgba(120,255,190,0.7); }
+
+  /* ---- orb, ported near-verbatim from widget.html's siri-orb ---- */
+  @property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  .orb {
+    --bg: oklch(13% 0.02 264); --c1: oklch(75% 0.15 350);
+    --c2: oklch(80% 0.12 200); --c3: oklch(78% 0.14 280);
+    --animation-duration: 14s; --blur-amount: 2.2px; --contrast-amount: 1.6;
+    --dot-size: 1.2px; --shadow-spread: 1.2px;
+    width: 34px; height: 34px; border-radius: 50%; position: relative;
+    display: grid; grid-template-areas: "stack"; overflow: hidden;
+    flex-shrink: 0;
+  }
+  .orb::before, .orb::after { content: ""; display: block; grid-area: stack;
+    width: 100%; height: 100%; border-radius: 50%; }
+  .orb::before {
+    background:
+      conic-gradient(from calc(var(--angle) * 2) at 25% 70%, var(--c3), transparent 20% 80%, var(--c3)),
+      conic-gradient(from calc(var(--angle) * 2) at 45% 75%, var(--c2), transparent 30% 60%, var(--c2)),
+      conic-gradient(from calc(var(--angle) * -3) at 80% 20%, var(--c1), transparent 40% 60%, var(--c1)),
+      conic-gradient(from calc(var(--angle) * -2) at 85% 10%, var(--c3), transparent 20% 80%, var(--c3));
+    box-shadow: inset var(--bg) 0 0 var(--shadow-spread) calc(var(--shadow-spread) * 0.2);
+    filter: blur(var(--blur-amount)) contrast(var(--contrast-amount));
+    animation: rotate var(--animation-duration) linear infinite;
+  }
+  .orb::after {
+    background-image: radial-gradient(circle at center, var(--bg) var(--dot-size), transparent var(--dot-size));
+    background-size: calc(var(--dot-size) * 2) calc(var(--dot-size) * 2);
+    mix-blend-mode: overlay; mask-image: radial-gradient(black 25%, transparent 75%);
+  }
+  @keyframes rotate { to { --angle: 360deg; } }
+  .orb.idle { filter: saturate(0.45) brightness(0.7); }
+  .orb.busy { --c1: oklch(75% 0.16 300); --c2: oklch(70% 0.14 330);
+    --c3: oklch(72% 0.15 270); --animation-duration: 3s; }
+  .orb.good { --c1: oklch(80% 0.15 160); --c2: oklch(84% 0.12 190);
+    --c3: oklch(78% 0.14 140); --animation-duration: 9s; }
+  .orb.bad  { --c1: oklch(70% 0.19 25); --c2: oklch(65% 0.18 15);
+    --c3: oklch(68% 0.17 30); --animation-duration: 9s; }
+
+  #stage { flex: 1; overflow-y: auto; padding: 26px 28px 20px; }
+  .screen { display: none; max-width: 640px; margin: 0 auto; }
+  .screen.active { display: block; }
+
+  h2 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  p.lead { color: rgba(200,215,235,0.62); font-size: 13px; line-height: 1.55;
+    margin-bottom: 18px; }
+
+  .card { background: rgba(255,255,255,0.035); backdrop-filter: blur(20px);
+    border: 1px solid rgba(130,200,255,0.10); border-radius: 14px;
+    padding: 16px 18px; margin-bottom: 14px; }
+  .row { display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 0; font-size: 13px; }
+  .row + .row { border-top: 1px solid rgba(255,255,255,0.06); }
+  .row .k { color: rgba(200,215,235,0.7); }
+  .row .v { font-family: "SF Mono", Menlo, monospace; font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+  .badge.ok   { background: rgba(120,255,190,0.14); color: rgba(140,255,200,0.95); }
+  .badge.fail { background: rgba(255,110,110,0.14); color: rgba(255,150,150,0.95); }
+
+  .btnrow { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 13px; font-weight: 600; color: rgba(230,240,255,0.92);
+    background: rgba(140,210,255,0.12); border: 1px solid rgba(140,210,255,0.28);
+    border-radius: 10px; padding: 9px 16px; cursor: pointer; transition: background 0.15s; }
+  button:hover:not(:disabled) { background: rgba(140,210,255,0.22); }
+  button:disabled { opacity: 0.35; cursor: default; }
+  button.primary { background: rgba(140,210,255,0.85); color: #061018; }
+  button.primary:hover:not(:disabled) { background: rgba(170,220,255,0.95); }
+  button.ghost { background: transparent; border-color: rgba(255,255,255,0.14); }
+  button.danger { background: rgba(255,110,110,0.12); border-color: rgba(255,110,110,0.3); }
+  button.danger:hover:not(:disabled) { background: rgba(255,110,110,0.22); }
+  button.small { padding: 5px 11px; font-size: 12px; }
+
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px;
+    color: rgba(200,215,235,0.75); margin-top: 10px; }
+
+  #feedhead { color: rgba(140,210,255,0.4); font-size: 9.5px; letter-spacing: 2.5px;
+    text-transform: uppercase; padding: 10px 2px 6px; }
+  #feed { font-family: "SF Mono", Menlo, monospace; font-size: 11.5px; line-height: 1.65;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(130,200,255,0.08);
+    border-radius: 12px; padding: 12px 14px; max-height: 260px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-word; }
+  #feed .line { color: rgba(210,230,255,0.85); }
+  #feed .line.bang { color: rgba(255,150,150,0.9); }
+  #feed:empty::before { content: "waiting..."; color: rgba(255,255,255,0.25); }
+
+  .draft { margin-bottom: 20px; }
+  .draft h3 { font-size: 13.5px; margin-bottom: 4px; }
+  .draft .meta { font-size: 11.5px; color: rgba(200,215,235,0.5); margin-bottom: 8px; }
+  pre.diff { font-family: "SF Mono", Menlo, monospace; font-size: 11px; line-height: 1.55;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(130,200,255,0.08);
+    border-radius: 10px; padding: 10px 12px; max-height: 220px; overflow: auto;
+    white-space: pre-wrap; word-break: break-word; }
+  pre.diff .add { color: rgba(140,255,190,0.9); }
+  pre.diff .del { color: rgba(255,140,140,0.85); }
+  pre.diff .hunk { color: rgba(140,210,255,0.7); }
+  textarea.editbox { width: 100%; min-height: 180px; font-family: "SF Mono", Menlo, monospace;
+    font-size: 12px; line-height: 1.5; background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(130,200,255,0.18); border-radius: 10px; color: rgba(230,240,255,0.92);
+    padding: 10px 12px; resize: vertical; }
+  .draft-status { font-size: 11.5px; margin-top: 6px; color: rgba(200,215,235,0.6); }
+  .draft-status.approved { color: rgba(140,255,190,0.9); }
+  .draft-status.rejected { color: rgba(255,150,150,0.9); }
+
+  code.inline { font-family: "SF Mono", Menlo, monospace; font-size: 12px;
+    background: rgba(255,255,255,0.06); border-radius: 5px; padding: 1px 6px; }
+  ul.docs li { font-size: 12.5px; line-height: 1.9; color: rgba(200,215,235,0.75); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="orb idle" id="orb"></div>
+    <div id="titlewrap">
+      <div id="title">Leel Setup</div>
+      <div id="subtitle">optional GUI over the terminal flow -- nothing here is a separate pipeline</div>
+    </div>
+    <div id="steps">
+      <div class="step-dot" data-step="0"></div>
+      <div class="step-dot" data-step="1"></div>
+      <div class="step-dot" data-step="2"></div>
+      <div class="step-dot" data-step="3"></div>
+      <div class="step-dot" data-step="4"></div>
+      <div class="step-dot" data-step="5"></div>
+    </div>
+  </div>
+
+  <div id="stage">
+
+    <!-- 0: welcome / prereqs -->
+    <div class="screen" data-screen="0">
+      <h2>Welcome</h2>
+      <p class="lead">This walks you through the same four steps the README's terminal
+      path uses: interview &rarr; <code class="inline">onboard --apply</code> &rarr;
+      review drafts &rarr; <code class="inline">init-hooks</code>. It calls the exact
+      same Python underneath; nothing is reimplemented here.</p>
+      <div class="card" id="prereq-card">
+        <div class="row"><span class="k">Python</span><span class="v" id="pv">checking...</span></div>
+        <div class="row"><span class="k">Extractor command</span><span class="v" id="pe">checking...</span></div>
+        <div class="row"><span class="k">Vault</span><span class="v" id="pvault">-</span></div>
+        <div class="row"><span class="k">Project</span><span class="v" id="pproj">-</span></div>
+      </div>
+      <p class="lead" style="margin-bottom:0; font-size:12px;">The extractor check above
+      is the same probe as <code class="inline">python3 -m leel check-extractor</code>,
+      run with a short timeout so this screen doesn't hang. A missing or broken extractor
+      is not fatal: onboarding degrades to filing captures with nothing extracted yet,
+      same as any other session -- run the CLI check for the full, patient diagnosis.</p>
+      <div class="btnrow"><button class="primary" onclick="next()">Continue</button></div>
+    </div>
+
+    <!-- 1: interview intake -->
+    <div class="screen" data-screen="1">
+      <h2>Point at your answered interview</h2>
+      <p class="lead"><code class="inline">docs/INTERVIEW.md</code> is 137 questions across
+      15 sections, answered in your own words as a markdown file. This wizard does not
+      redesign that as web form fields -- pick the file you already wrote, or use the
+      bundled example to see the whole path run end to end first.</p>
+      <div class="card">
+        <div class="row"><span class="k">Selected file</span><span class="v" id="answers-name">none</span></div>
+      </div>
+      <div class="btnrow">
+        <button onclick="pickFile()">Choose answered interview...</button>
+        <button class="ghost" onclick="useExample()">Use bundled example</button>
+      </div>
+      <label class="check"><input type="checkbox" id="fixture-check">
+        No model configured -- run with the example fixture (skips calling a real extractor)</label>
+      <div class="btnrow"><button class="primary" id="run-onboard-btn" disabled onclick="runOnboard()">Run onboard --apply</button></div>
+    </div>
+
+    <!-- 2: running onboard -->
+    <div class="screen" data-screen="2">
+      <h2>Running <code class="inline">onboard --apply</code></h2>
+      <p class="lead">Splitting your answers into captures, running them through the
+      ordinary consolidation pipeline (extract, GROUND, REJECT, write), seeding entity
+      nodes, and drafting <code class="inline">identity.md</code>/<code class="inline">now.md</code>
+      into <code class="inline">proposals/</code>. Nothing installs identity yet.</p>
+      <div id="feedhead">action feed</div>
+      <div id="feed"></div>
+      <div class="btnrow"><button class="primary" id="onboard-continue" disabled onclick="next()">Continue to review</button></div>
+    </div>
+
+    <!-- 3: review drafts -->
+    <div class="screen" data-screen="3">
+      <h2>Review the proposed identity.md / now.md</h2>
+      <p class="lead">These are drafts, assembled verbatim from your answers -- nothing
+      here was generated by a model. Nothing installs until you approve it. This is the
+      one manual judgement step in the whole flow.</p>
+      <div id="drafts"></div>
+      <div class="btnrow"><button class="primary" onclick="next()">Continue to hooks</button></div>
+    </div>
+
+    <!-- 4: init-hooks -->
+    <div class="screen" data-screen="4">
+      <h2>Wire it into your coding agent</h2>
+      <p class="lead">Merges a hook command into this project's
+      <code class="inline">.claude/settings.json</code>. Existing permissions and hooks
+      survive it, re-running is a no-op, and the old settings file is backed up first.</p>
+      <div id="feedhead2">action feed</div>
+      <div id="feed2"></div>
+      <div class="btnrow">
+        <button class="primary" id="run-hooks-btn" onclick="runHooks()">Run init-hooks</button>
+        <button class="ghost" id="hooks-continue" disabled onclick="next()">Continue</button>
+      </div>
+    </div>
+
+    <!-- 5: done -->
+    <div class="screen" data-screen="5">
+      <h2>Set up</h2>
+      <p class="lead">The vault is seeded, drafts were reviewed, and this project is wired
+      into the live path. From here the loop runs itself: capture on session end,
+      consolidate + maintain on a timer, recall injected per message.</p>
+      <div class="card">
+        <ul class="docs">
+          <li><code class="inline">python3 -m leel recall "..."</code> -- query the vault by hand</li>
+          <li><code class="inline">python3 -m leel maintain</code> -- audit the graph (dry run by default)</li>
+          <li><code class="inline">python3 -m leel verify</code> -- the numbered checks</li>
+          <li><code class="inline">python3 -m leel onboard --approve-identity</code> -- install any drafts you skipped here</li>
+        </ul>
+      </div>
+      <div class="btnrow"><button class="primary" onclick="closeWindow()">Close</button></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const orb = document.getElementById('orb');
+let step = 0;
+const LAST_STEP = 5;
+
+function setOrb(state) { orb.className = 'orb ' + state; }
+
+function renderSteps() {
+  document.querySelectorAll('.step-dot').forEach(d => {
+    const n = Number(d.dataset.step);
+    d.classList.toggle('active', n === step);
+    d.classList.toggle('done', n < step);
+  });
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.toggle('active', Number(s.dataset.screen) === step);
+  });
+}
+
+function next() {
+  step = Math.min(step + 1, LAST_STEP);
+  renderSteps();
+  if (step === 0) loadPrereqs();
+  if (step === 3) loadDrafts();
+}
+
+async function loadPrereqs() {
+  const r = await window.pywebview.api.check_prereqs();
+  document.getElementById('pv').innerHTML = r.python_version +
+    (r.python_ok ? ' <span class="badge ok">OK</span>' : ' <span class="badge fail">need 3.10+</span>');
+  const peEl = document.getElementById('pe');
+  peEl.innerHTML = r.extractor_cmd +
+    (r.extractor_found ? ' <span class="badge ok">OK</span>' : ' <span class="badge fail">unavailable</span>');
+  peEl.title = r.extractor_message;
+  document.getElementById('pvault').textContent = r.vault;
+  document.getElementById('pproj').textContent = r.project;
+}
+loadPrereqs();
+
+async function pickFile() {
+  const path = await window.pywebview.api.pick_interview_file();
+  if (path) {
+    document.getElementById('answers-name').textContent = path;
+    document.getElementById('fixture-check').checked = false;
+    document.getElementById('run-onboard-btn').disabled = false;
+  }
+}
+
+async function useExample() {
+  const path = await window.pywebview.api.use_example();
+  document.getElementById('answers-name').textContent = path + ' (example)';
+  document.getElementById('fixture-check').checked = true;
+  document.getElementById('run-onboard-btn').disabled = false;
+}
+
+async function runOnboard() {
+  next(); // -> running screen
+  setOrb('busy');
+  const useFixture = document.getElementById('fixture-check').checked;
+  await window.pywebview.api.run_onboard(useFixture);
+}
+
+const feed = document.getElementById('feed');
+window.ui = {
+  log(line) {
+    const d = document.createElement('div');
+    d.className = 'line' + (line.startsWith('!') ? ' bang' : '');
+    d.textContent = line;
+    const targetFeed = (step === 4) ? document.getElementById('feed2') : feed;
+    targetFeed.appendChild(d);
+    while (targetFeed.children.length > 500) targetFeed.firstChild.remove();
+    targetFeed.scrollTop = targetFeed.scrollHeight;
+  },
+  onboardDone(r) {
+    setOrb(r.ok ? 'good' : 'bad');
+    document.getElementById('onboard-continue').disabled = false;
+  },
+  hooksDone(r) {
+    setOrb(r.ok ? 'good' : 'bad');
+    document.getElementById('hooks-continue').disabled = false;
+  },
+};
+
+function diffHtml(diff) {
+  return diff.split('\n').map(l => {
+    const esc = l.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    if (l.startsWith('+') && !l.startsWith('+++')) return `<span class="add">${esc}</span>`;
+    if (l.startsWith('-') && !l.startsWith('---')) return `<span class="del">${esc}</span>`;
+    if (l.startsWith('@@')) return `<span class="hunk">${esc}</span>`;
+    return esc;
+  }).join('\n');
+}
+
+async function loadDrafts() {
+  const r = await window.pywebview.api.get_drafts();
+  const box = document.getElementById('drafts');
+  box.innerHTML = '';
+  for (const which of ['identity', 'now']) {
+    const d = r[which];
+    const el = document.createElement('div');
+    el.className = 'draft';
+    if (!d.draft_path) {
+      el.innerHTML = `<h3>${which}.md</h3><div class="meta">no draft was produced this run</div>`;
+      box.appendChild(el);
+      continue;
+    }
+    el.innerHTML = `
+      <h3>${which}.md</h3>
+      <div class="meta">draft: ${d.draft_name} -- ${d.target_exists ? 'existing file will be backed up' : 'creates a new file'}</div>
+      <pre class="diff">${diffHtml(d.diff)}</pre>
+      <textarea class="editbox" style="display:none"></textarea>
+      <div class="btnrow">
+        <button class="small primary" onclick="approveDraft('${which}', this)">Approve</button>
+        <button class="small" onclick="editDraft('${which}', this)">Edit then approve</button>
+        <button class="small danger" onclick="rejectDraft('${which}', this)">Reject</button>
+      </div>
+      <div class="draft-status"></div>`;
+    el.dataset.content = d.content;
+    box.appendChild(el);
+  }
+}
+
+function draftCard(which) {
+  return [...document.querySelectorAll('.draft')].find(el => el.querySelector('h3').textContent.startsWith(which));
+}
+
+function editDraft(which, btn) {
+  const card = draftCard(which);
+  const box = card.querySelector('.editbox');
+  const pre = card.querySelector('pre.diff');
+  if (box.style.display === 'none') {
+    box.value = card.dataset.content;
+    box.style.display = 'block';
+    pre.style.display = 'none';
+    btn.textContent = 'Save + approve';
+  } else {
+    window.pywebview.api.save_edited_draft(which, box.value).then(() => approveDraft(which, btn));
+  }
+}
+
+async function approveDraft(which, btn) {
+  const r = await window.pywebview.api.approve_draft(which);
+  const card = draftCard(which);
+  const status = card.querySelector('.draft-status');
+  status.className = 'draft-status ' + (r.ok ? 'approved' : 'rejected');
+  status.textContent = r.ok ? ('installed: ' + r.message) : ('error: ' + r.error);
+  card.querySelectorAll('button').forEach(b => b.disabled = true);
+}
+
+async function rejectDraft(which) {
+  const r = await window.pywebview.api.reject_draft(which);
+  const card = draftCard(which);
+  const status = card.querySelector('.draft-status');
+  status.className = 'draft-status rejected';
+  status.textContent = r.ok ? 'rejected -- not installed' : ('error: ' + r.error);
+  card.querySelectorAll('button').forEach(b => b.disabled = true);
+}
+
+async function runHooks() {
+  setOrb('busy');
+  document.getElementById('run-hooks-btn').disabled = true;
+  const r = await window.pywebview.api.run_init_hooks();
+  if (!r.ok) { setOrb('bad'); document.getElementById('run-hooks-btn').disabled = false; }
+}
+
+function closeWindow() { window.pywebview.api.close_window(); }
+
+renderSteps();
+</script>
+</body>
+</html>

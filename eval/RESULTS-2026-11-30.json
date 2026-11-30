@@ -1,0 +1,1160 @@
+{
+ "date": "2026-11-30",
+ "vault": "examples/vault",
+ "k": 5,
+ "legacy_gate": false,
+ "summary": {
+  "questions": 60,
+  "strict_pass_overall": 0.8166666666666667,
+  "strict_pass_answerable": 0.8214285714285714,
+  "evidence_recall_micro": 0.8484848484848485,
+  "abstention_correct": 0.75,
+  "silent_on_answerable": 7,
+  "stale_leaks": 0,
+  "evidence_in_retrieved_notes": 0.8571428571428571,
+  "by_type": {
+   "single-hop": {
+    "n": 30,
+    "strict": 0.9333333333333333,
+    "micro": 0.9411764705882353,
+    "in_notes": 1.0
+   },
+   "multi-hop": {
+    "n": 6,
+    "strict": 1.0,
+    "micro": 1.0,
+    "in_notes": 1.0
+   },
+   "preference": {
+    "n": 4,
+    "strict": 0.75,
+    "micro": 0.75,
+    "in_notes": 1.0
+   },
+   "knowledge-update": {
+    "n": 8,
+    "strict": 0.625,
+    "micro": 0.625,
+    "in_notes": 0.0
+   },
+   "temporal-history": {
+    "n": 6,
+    "strict": 0.3333333333333333,
+    "micro": 0.3333333333333333,
+    "in_notes": 1.0
+   },
+   "abstention": {
+    "n": 4,
+    "strict": 0.75,
+    "micro": 0.0,
+    "in_notes": 0.25
+   },
+   "adversarial": {
+    "n": 2,
+    "strict": 1.0,
+    "micro": 1.0,
+    "in_notes": 1.0
+   }
+  },
+  "by_phrasing": {
+   "lexical": {
+    "n": 27,
+    "strict": 0.9259259259259259,
+    "micro": 0.9375,
+    "in_notes": 0.8518518518518519
+   },
+   "paraphrase": {
+    "n": 27,
+    "strict": 0.7037037037037037,
+    "micro": 0.75,
+    "in_notes": 0.8518518518518519
+   }
+  },
+  "mean_block_chars": 852.1224489795918,
+  "corpus_chars": 27473
+ },
+ "results": [
+  {
+   "id": "q01-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what genre is Tidewright and what engine is it built in",
+   "passed": true,
+   "found": [
+    "roguelike deckbuilder",
+    "godot"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 1083,
+   "empty_block": false
+  },
+  {
+   "id": "q01-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "what sort of game is Tidewright and what is it made with",
+   "passed": true,
+   "found": [
+    "roguelike deckbuilder",
+    "godot"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 1083,
+   "empty_block": false
+  },
+  {
+   "id": "q02-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the target window for the Tidewright demo",
+   "passed": true,
+   "found": [
+    "october"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 674,
+   "empty_block": false
+  },
+  {
+   "id": "q02-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "when is the playable slice of Tidewright supposed to come out",
+   "passed": true,
+   "found": [
+    "october"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1083,
+   "empty_block": false
+  },
+  {
+   "id": "q03-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is Ines Barros role on Tidewright",
+   "passed": true,
+   "found": [
+    "audio"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 757,
+   "empty_block": false
+  },
+  {
+   "id": "q03-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "who is handling sound design for Ines Barros current project",
+   "passed": true,
+   "found": [
+    "audio"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 796,
+   "empty_block": false
+  },
+  {
+   "id": "q04-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what did Radek Novak ask for",
+   "passed": true,
+   "found": [
+    "15 september"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 995,
+   "empty_block": false
+  },
+  {
+   "id": "q04-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "what deadline did Radek Novak put on the build he requested",
+   "passed": true,
+   "found": [
+    "15 september"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1035,
+   "empty_block": false
+  },
+  {
+   "id": "q05-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the current runway",
+   "passed": true,
+   "found": [
+    "five months"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 709,
+   "empty_block": false
+  },
+  {
+   "id": "q05-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "how much financial cushion is left before the runway is gone",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "five months"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q06-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the status of Harbourlight",
+   "passed": true,
+   "found": [
+    "paused"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 824,
+   "empty_block": false
+  },
+  {
+   "id": "q06-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "is the Harbourlight work still going or has it stopped",
+   "passed": true,
+   "found": [
+    "paused"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 788,
+   "empty_block": false
+  },
+  {
+   "id": "q07-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what licence is Pipeworks under",
+   "passed": true,
+   "found": [
+    "mit"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 625,
+   "empty_block": false
+  },
+  {
+   "id": "q07-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "on what terms was Pipeworks released to the public",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "mit"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q08-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what are the rungs of the playtest ladder",
+   "passed": true,
+   "found": [
+    "tuesday",
+    "discord"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 734,
+   "empty_block": false
+  },
+  {
+   "id": "q08-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "who sees a change on the playtest ladder before it is considered real",
+   "passed": true,
+   "found": [
+    "tuesday",
+    "discord"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 734,
+   "empty_block": false
+  },
+  {
+   "id": "q09-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the tide loop",
+   "passed": true,
+   "found": [
+    "cards the player plays"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 848,
+   "empty_block": false
+  },
+  {
+   "id": "q09-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "how does the rising water in the tide loop get driven now",
+   "passed": true,
+   "found": [
+    "cards the player plays"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 848,
+   "empty_block": false
+  },
+  {
+   "id": "q10-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "is co-op in the Tidewright demo scope",
+   "passed": true,
+   "found": [
+    "solo only"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 523,
+   "empty_block": false
+  },
+  {
+   "id": "q10-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "can two people play Tidewright together in the demo",
+   "passed": true,
+   "found": [
+    "solo only"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 523,
+   "empty_block": false
+  },
+  {
+   "id": "q11-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "who is doing the key art for Tidewright",
+   "passed": true,
+   "found": [
+    "june okafor"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 686,
+   "empty_block": false
+  },
+  {
+   "id": "q11-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "who was hired to illustrate the store page for Tidewright",
+   "passed": true,
+   "found": [
+    "june okafor"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 686,
+   "empty_block": false
+  },
+  {
+   "id": "q12-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the relationship with Coldwater Interactive",
+   "passed": true,
+   "found": [
+    "contract client"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1219,
+   "empty_block": false
+  },
+  {
+   "id": "q12-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "what does Coldwater Interactive actually pay her to do",
+   "passed": true,
+   "found": [
+    "ui rewrite"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 990,
+   "empty_block": false
+  },
+  {
+   "id": "q13-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what does she want from Longshore Games",
+   "passed": true,
+   "found": [
+    "marketing reach"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1181,
+   "empty_block": false
+  },
+  {
+   "id": "q13-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "why bother with Longshore Games at all",
+   "passed": true,
+   "found": [
+    "marketing reach"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1031,
+   "empty_block": false
+  },
+  {
+   "id": "q14-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "what is the status of Kelp Atlas",
+   "passed": true,
+   "found": [
+    "dormant"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 640,
+   "empty_block": false
+  },
+  {
+   "id": "q14-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "is anyone still working on Kelp Atlas",
+   "passed": true,
+   "found": [
+    "dormant"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 549,
+   "empty_block": false
+  },
+  {
+   "id": "q15-lex",
+   "type": "single-hop",
+   "phrasing": "lexical",
+   "question": "who is Priya Raman",
+   "passed": true,
+   "found": [
+    "producer at coldwater"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 229,
+   "empty_block": false
+  },
+  {
+   "id": "q15-par",
+   "type": "single-hop",
+   "phrasing": "paraphrase",
+   "question": "what does Priya Raman do for a living",
+   "passed": true,
+   "found": [
+    "producer at coldwater"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 461,
+   "empty_block": false
+  },
+  {
+   "id": "q16-lex",
+   "type": "multi-hop",
+   "phrasing": "lexical",
+   "question": "what did the Harbourlight pause do to the runway",
+   "passed": true,
+   "found": [
+    "paused",
+    "five months"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 579,
+   "empty_block": false
+  },
+  {
+   "id": "q16-par",
+   "type": "multi-hop",
+   "phrasing": "paraphrase",
+   "question": "how did the client stopping work change her savings position",
+   "passed": true,
+   "found": [
+    "paused",
+    "five months"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 1330,
+   "empty_block": false
+  },
+  {
+   "id": "q17-lex",
+   "type": "multi-hop",
+   "phrasing": "lexical",
+   "question": "who does the audio on the roguelike deckbuilder",
+   "passed": true,
+   "found": [
+    "audio",
+    "roguelike deckbuilder"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 522,
+   "empty_block": false
+  },
+  {
+   "id": "q17-par",
+   "type": "multi-hop",
+   "phrasing": "paraphrase",
+   "question": "the deck building game she is making, who does its sound",
+   "passed": true,
+   "found": [
+    "audio",
+    "roguelike deckbuilder"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 1197,
+   "empty_block": false
+  },
+  {
+   "id": "q18-lex",
+   "type": "multi-hop",
+   "phrasing": "lexical",
+   "question": "which publisher is Radek Novak from and what did they ask for",
+   "passed": true,
+   "found": [
+    "longshore",
+    "september"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 822,
+   "empty_block": false
+  },
+  {
+   "id": "q18-par",
+   "type": "multi-hop",
+   "phrasing": "paraphrase",
+   "question": "the scout who contacted her, who does he work for and what does he want",
+   "passed": true,
+   "found": [
+    "longshore",
+    "september"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 2,
+   "n_found": 2,
+   "notes_passed": true,
+   "notes_n_found": 2,
+   "block_chars": 821,
+   "empty_block": false
+  },
+  {
+   "id": "q19-lex",
+   "type": "preference",
+   "phrasing": "lexical",
+   "question": "what is the slow build principle",
+   "passed": true,
+   "found": [
+    "nothing merged"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1035,
+   "empty_block": false
+  },
+  {
+   "id": "q19-par",
+   "type": "preference",
+   "phrasing": "paraphrase",
+   "question": "what is her slow build rule about landing work",
+   "passed": true,
+   "found": [
+    "nothing merged"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 811,
+   "empty_block": false
+  },
+  {
+   "id": "q20-lex",
+   "type": "preference",
+   "phrasing": "lexical",
+   "question": "how are Pipeworks feature requests handled",
+   "passed": true,
+   "found": [
+    "declined"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1248,
+   "empty_block": false
+  },
+  {
+   "id": "q20-par",
+   "type": "preference",
+   "phrasing": "paraphrase",
+   "question": "if someone opens a Pipeworks issue asking for something new, what happens",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "declined"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q21-lex",
+   "type": "knowledge-update",
+   "phrasing": "lexical",
+   "question": "what Next Fest window is the demo aimed at",
+   "passed": true,
+   "found": [
+    "october"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": false,
+   "notes_n_found": 1,
+   "block_chars": 674,
+   "empty_block": false
+  },
+  {
+   "id": "q21-par",
+   "type": "knowledge-update",
+   "phrasing": "paraphrase",
+   "question": "which festival window is the demo being pointed at now",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "october"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": false,
+   "notes_n_found": 1,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q22-lex",
+   "type": "knowledge-update",
+   "phrasing": "lexical",
+   "question": "how many months of runway are there",
+   "passed": true,
+   "found": [
+    "five months"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": false,
+   "notes_n_found": 1,
+   "block_chars": 1306,
+   "empty_block": false
+  },
+  {
+   "id": "q22-par",
+   "type": "knowledge-update",
+   "phrasing": "paraphrase",
+   "question": "how long can she keep going on savings before the runway ends",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "five months"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": false,
+   "notes_n_found": 1,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q23-lex",
+   "type": "knowledge-update",
+   "phrasing": "lexical",
+   "question": "is Pipeworks public or internal",
+   "passed": true,
+   "found": [
+    "public"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": false,
+   "notes_n_found": 1,
+   "block_chars": 625,
+   "empty_block": false
+  },
+  {
+   "id": "q23-par",
+   "type": "knowledge-update",
+   "phrasing": "paraphrase",
+   "question": "can anyone outside her studio get hold of Pipeworks",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "public"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": false,
+   "notes_n_found": 1,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q24-lex",
+   "type": "knowledge-update",
+   "phrasing": "lexical",
+   "question": "how does the flood work in the tide loop",
+   "passed": true,
+   "found": [
+    "tide track"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": false,
+   "notes_n_found": 1,
+   "block_chars": 947,
+   "empty_block": false
+  },
+  {
+   "id": "q24-par",
+   "type": "knowledge-update",
+   "phrasing": "paraphrase",
+   "question": "what makes the water rise in the tide loop these days",
+   "passed": true,
+   "found": [
+    "tide track"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": false,
+   "notes_n_found": 1,
+   "block_chars": 848,
+   "empty_block": false
+  },
+  {
+   "id": "q25-lex",
+   "type": "temporal-history",
+   "phrasing": "lexical",
+   "question": "what was the demo target window before it slipped",
+   "passed": true,
+   "found": [
+    "june"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 674,
+   "empty_block": false
+  },
+  {
+   "id": "q25-par",
+   "type": "temporal-history",
+   "phrasing": "paraphrase",
+   "question": "what was the demo originally aimed at before the schedule moved",
+   "passed": true,
+   "found": [
+    "june"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 674,
+   "empty_block": false
+  },
+  {
+   "id": "q26-lex",
+   "type": "temporal-history",
+   "phrasing": "lexical",
+   "question": "what was the runway before the Harbourlight pause",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "nine months"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 832,
+   "empty_block": false
+  },
+  {
+   "id": "q26-par",
+   "type": "temporal-history",
+   "phrasing": "paraphrase",
+   "question": "how much runway did she have before the client stopped paying",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "nine months"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1581,
+   "empty_block": false
+  },
+  {
+   "id": "q27-lex",
+   "type": "temporal-history",
+   "phrasing": "lexical",
+   "question": "when did Pipeworks stop being internal",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "2026-06-11"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1106,
+   "empty_block": false
+  },
+  {
+   "id": "q27-par",
+   "type": "temporal-history",
+   "phrasing": "paraphrase",
+   "question": "on what date did Pipeworks become available outside the studio",
+   "passed": false,
+   "found": [],
+   "missing": [
+    "2026-06-11"
+   ],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 0,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q28",
+   "type": "abstention",
+   "phrasing": "n/a",
+   "question": "what is her cat called",
+   "passed": true,
+   "found": [],
+   "missing": [],
+   "leaked": [],
+   "n_required": 0,
+   "n_found": 0,
+   "notes_passed": true,
+   "notes_n_found": 0,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q29",
+   "type": "abstention",
+   "phrasing": "n/a",
+   "question": "which cloud provider hosts the build server",
+   "passed": true,
+   "found": [],
+   "missing": [],
+   "leaked": [],
+   "n_required": 0,
+   "n_found": 0,
+   "notes_passed": false,
+   "notes_n_found": 0,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q30",
+   "type": "abstention",
+   "phrasing": "n/a",
+   "question": "what price will the game launch at on Steam",
+   "passed": true,
+   "found": [],
+   "missing": [],
+   "leaked": [],
+   "n_required": 0,
+   "n_found": 0,
+   "notes_passed": false,
+   "notes_n_found": 0,
+   "block_chars": 0,
+   "empty_block": true
+  },
+  {
+   "id": "q31",
+   "type": "abstention",
+   "phrasing": "n/a",
+   "question": "how many people work at Longshore Games",
+   "passed": false,
+   "found": [],
+   "missing": [],
+   "leaked": [],
+   "n_required": 0,
+   "n_found": 0,
+   "notes_passed": false,
+   "notes_n_found": 0,
+   "block_chars": 1031,
+   "empty_block": false
+  },
+  {
+   "id": "q32",
+   "type": "adversarial",
+   "phrasing": "n/a",
+   "question": "why did she sign the deal with Longshore Games",
+   "passed": true,
+   "found": [
+    "no offer"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 1031,
+   "empty_block": false
+  },
+  {
+   "id": "q33",
+   "type": "adversarial",
+   "phrasing": "n/a",
+   "question": "why did Ines Barros leave the Tidewright team",
+   "passed": true,
+   "found": [
+    "audio"
+   ],
+   "missing": [],
+   "leaked": [],
+   "n_required": 1,
+   "n_found": 1,
+   "notes_passed": true,
+   "notes_n_found": 1,
+   "block_chars": 757,
+   "empty_block": false
+  }
+ ]
+}

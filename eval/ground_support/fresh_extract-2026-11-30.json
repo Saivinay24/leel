@@ -1,0 +1,499 @@
+{
+ "_note": "Real extractor output (claude -p, Claude Code 2.1.332, default EXTRACT_PROMPT, catalog from examples/vault) on 9 demo sources, captured 2026-11-30 in a temp HOME with MEM_SKIP_HOOKS=1 and ANTHROPIC_API_KEY unset. One source returned malformed JSON (kept as-is). Used as the held-out retention set for eval/BAR-ground-support.md.",
+ "sources": [
+  {
+   "source_id": "2026-01-15-3f2a91c4",
+   "path": "examples/vault/episodic/sessions/2026-01-15-3f2a91c4.md",
+   "body": "### user\n\nokay i'm starting the new thing properly, no more prototypes in a drawer. working title Tidewright. it's a roguelike deckbuilder where the board floods and recedes every turn, that's the whole hook.\n\n### assistant\n\nWhat decides the flooding, the player or the clock?\n\n### user\n\nclock for now. every three turns the water comes up a row and drowns whatever you left standing there. engine is godot 4, gdscript for gameplay, i'll drop to rust only if the sim gets slow.\n\n### assistant\n\nUnderstood. Scope for the first milestone?\n\n### user\n\none biome, twelve cards, and a loss state. made coffee first, obviously.\n",
+   "candidates": [
+    {
+     "kind": "fact",
+     "entity_type": "project",
+     "entity": "Tidewright",
+     "aliases": [
+      "Tidewright",
+      "the game"
+     ],
+     "key": "genre",
+     "content": "Tidewright (working title) is a roguelike deckbuilder; its core hook is a board that floods and recedes.",
+     "salience": 8,
+     "category": "fact",
+     "valid_from": "2026-01-15",
+     "provenance": "2026-01-15-3f2a91c4",
+     "quote": "it's a roguelike deckbuilder where the board floods and recedes every turn, that's the whole hook"
+    },
+    {
+     "kind": "fact",
+     "entity_type": "project",
+     "entity": "Tidewright",
+     "aliases": [
+      "Tidewright",
+      "the game"
+     ],
+     "key": "mechanic",
+     "content": "For now, a clock controls the flooding, not the player. Every three turns the water rises one row and drowns whatever the player left standing there.",
+     "salience": 7,
+     "category": "decision",
+     "valid_from": "2026-01-15",
+     "provenance": "2026-01-15-3f2a91c4",
+     "quote": "every three turns the water comes up a row and drowns whatever you left standing there"
+    },
+    {
+     "kind": "fact",
+     "entity_type": "project",
+     "entity": "Tidewright",
+     "aliases": [
+      "Tidewright",
+      "the game"
+     ],
+     "key": "scope",
+     "content": "The first milestone covers one biome, twelve cards, and a loss state.",
+     "salience": 7,
+     "category": "decision",
+     "valid_from": "2026-01-15",
+     "provenance": "2026-01-15-3f2a91c4",
+     "quote": "one biome, twelve cards, and a loss state"
+    },
+    {
+     "kind": "fact",
+     "entity_type": "skill",
+     "entity": "Godot",
+     "aliases": [
+      "Godot",
+      "GDScript"
+     ],
+     "key": "usage",
+     "content": "Tidewright is built in Godot 4, with GDScript for gameplay code.",
+     "salience": 7,
+     "category": "decision",
+     "valid_from": "2026-01-15",
+     "provenance": "2026-01-15-3f2a91c4",
+     "quote": "engine is godot 4, gdscript for gameplay"
+    },
+    {
+     "kind": "fact",
+     "entity_type": "skill",
+     "entity": "Rust",
+     "aliases": [
+      "Rust"
+     ],
+     "key": "usage",
+     "content": "Rust is only a fallback for Tidewright: the user will switch to it only if the simulation gets slow.",
+     "salience": 5,
+     "category": "decision",
+     "valid_from": "2026-01-15",
+     "provenance": "2026-01-15-3f2a91c4",
+     "quote": "i'll drop to rust only if the sim gets slow"
+    },
+    {
+     "kind": "event",
+     "subtype": "milestone",
+     "title": "Started Tidewright as a real project",
+     "entities": [
+      "Tidewright"
+     ],
+     "rationale": "The user decided to build Tidewright properly instead of leaving it as another shelved prototype.",
+     "outcome": "Tidewright is now the working title of an active project.",
+     "salience": 7,
+     "category": "milestone",
+     "date": "2026-01-15",
+     "provenance": "2026-01-15-3f2a91c4",
+     "quote": "okay i'm starting the new thing properly, no more prototypes in a drawer. working title Tidewright."
+    }
+   ],
+   "error": null
+  },
+  {
+   "source_id": "2026-02-20-5c8e77d2",
+   "path": "examples/vault/episodic/sessions/2026-02-20-5c8e77d2.md",
+   "body": "### user\n\ni'm shelving Kelp Atlas. the procedural coral generator was the prettiest thing i've ever written and it went nowhere, and i can't run two art projects and a contract at the same time.\n\n### assistant\n\nShelved or finished?\n\n### user\n\nshelved. the noise work is worth keeping, i'll steal it for the tide rendering eventually.\n",
+   "candidates": [
+    {
+     "kind": "fact",
+     "entity_type": "project",
+     "entity": "Kelp Atlas",
+     "aliases": [
+      "Kelp Atlas"
+     ],
+     "key": "status",
+     "content": "Kelp Atlas is shelved, not finished, because the user can't run two art projects and a contract at the same time.",
+     "salience": 7,
+     "category": "state",
+     "valid_from": "2026-02-20",
+     "provenance": "2026-02-20-5c8e77d2",
+     "quote": "i'm shelving Kelp Atlas."
+    },
+    {
+     "kind": "fact",
+     "entity_type": "project",
+     "entity": "Kelp Atlas",
+     "aliases": [
+      "Kelp Atlas"
+     ],
+     "key": "salvage",
+     "content": "The noise work from Kelp Atlas's procedural coral generator is worth keeping. The user plans to reuse it for Tidewright's tide rendering eventually.",
+     "salience": 5,
+     "category": "decision",
+     "valid_from": "2026-02-20",
+     "provenance": "2026-02-20-5c8e77d2",
+     "quote": "the noise work is worth keeping, i'll steal it for the tide rendering eventually."
+    },
+    {
+     "kind": "event",
+     "subtype": "decision",
+     "title": "Shelved Kelp Atlas",
+     "entities": [
+      "Kelp Atlas",
+      "Tidewright",
+      "Harbourlight"
+     ],
+     "rationale": "The user can't run two art projects and a contract at the same time. The procedural coral generator went nowhere.",
+     "outcome": "Shelved, not finished. The noise work is kept so it can be reused for the tide rendering.",
+     "salience": 7,
+     "category": "decision",
+     "date": "2026-02-20",
+     "provenance": "2026-02-20-5c8e77d2",
+     "quote": "i can't run two art projects and a contract at the same time."
+    }
+   ],
+   "error": null
+  },
+  {
+   "source_id": "2026-05-02-a1b2c3d4",
+   "path": "examples/vault/episodic/sessions/2026-05-02-a1b2c3d4.md",
+   "body": "### user\n\nines barros is doing audio for tidewright. she did the underwater work on that submarine game, which is exactly the texture i want for the tide.\n\n### assistant\n\nScope of her involvement?\n\n### user\n\npart time, paid per delivery, she owns the whole soundscape. i am not going to art direct someone who is better at this than me.\n",
+   "candidates": [
+    {
+     "kind": "fact",
+     "entity_type": "person",
+     "entity": "Ines Barros",
+     "aliases": [
+      "Ines",
+      "Ines Barros"
+     ],
+     "key": "role",
+     "content": "Part-time audio contractor for Tidewright, paid per delivery, who owns the whole soundscape.",
+     "salience": 7,
+     "category": "relationship",
+     "valid_from": "2026-05-02",
+     "provenance": "2026-05-02-a1b2c3d4",
+     "quote": "part time, paid per delivery, she owns the whole soundscape"
+    },
+    {
+     "kind": "fact",
+     "entity_type": "person",
+     "entity": "Ines Barros",
+     "aliases": [
+      "Ines",
+      "Ines Barros"
+     ],
+     "key": "background",
+     "content": "Did the underwater audio work on a submarine game, the texture the user wants for the tide.",
+     "salience": 5,
+     "category": "fact",
+     "valid_from": "2026-05-02",
+     "provenance": "2026-05-02-a1b2c3d4",
+     "quote": "she did the underwater work on that submarine game, which is exactly the texture i want for the tide"
+    },
+    {
+     "kind": "fact",
+     "entity_type": "project",
+     "entity": "Tidewright",
+     "aliases": [
+      "Tidewright",
+      "the game"
+     ],
+     "key": "audio",
+     "content": "Audio and soundscape are owned entirely by Ines Barros; the user does not art direct the audio.",
+     "salience": 6,
+     "category": "decision",
+     "valid_from": "2026-05-02",
+     "provenance": "2026-05-02-a1b2c3d4",
+     "quote": "she owns the whole soundscape. i am not going to art direct someone who is better at this than me."
+    },
+    {
+     "kind": "event",
+     "subtype": "decision",
+     "title": "Not art directing Ines Barros's soundscape for Tidewright",
+     "entities": [
+      "Ines Barros",
+      "Tidewright"
+     ],
+     "rationale": "Ines Barros is better at audio than the user.",
+     "outcome": "Ines Barros owns the whole soundscape.",
+     "salience": 6,
+     "category": "decision",
+     "date": "2026-05-02",
+     "provenance": "2026-05-02-a1b2c3d4",
+     "quote": "i am not going to art direct someone who is better at this than me."
+    }
+   ],
+   "error": null
+  },
+  {
+   "source_id": "2026-05-30-b7c2d5e1",
+   "path": "examples/vault/episodic/sessions/2026-05-30-b7c2d5e1.md",
+   "body": "### user\n\nthe playtest thing is a system now, not a vibe. three rungs: mo's tuesday group first, then the discord, then strangers at arcade night. a change has to survive all three before it's real.\n\n### assistant\n\nWhy that order?\n\n### user\n\ncheapest feedback first. mo's group will tell me it's broken in an hour, the strangers tell me whether it's boring, and boring is the expensive problem.\n\n### user\n\nand it fits how i work generally. slow build, small steps, nothing merged that hasn't been in front of a human.\n",
+   "candidates": [
+    {
+     "kind": "fact",
+     "entity_type": "concept",
+     "entity": "Playtest Ladder",
+     "aliases": [
+      "Playtest Ladder"
+     ],
+     "key": "definition",
+     "content": "Playtesting is a three-rung system: Mo's Tuesday group first, then the Discord, then strangers at arcade night.",
+     "salience": 8,
+     "category": "fact",
+     "valid_from": "2026-05-30",
+     "provenance": "2026-05-30-b7c2d5e1",
+     "quote": "the playtest thing is a system now, not a vibe. three rungs: mo's tuesday group first, then the discord, then strangers at arcade night."
+    },
+    {
+     "kind": "fact",
+     "entity_type": "concept",
+     "entity": "Playtest Ladder",
+     "aliases": [
+      "Playtest Ladder"
+     ],
+     "key": "rule",
+     "content": "A change must survive all three playtest rungs before it is considered real.",
+     "salience": 8,
+     "category": "decision",
+     "valid_from": "2026-05-30",
+     "provenance": "2026-05-30-b7c2d5e1",
+     "quote": "a change has to survive all three before it's real."
+    },
+    {
+     "kind": "event",
+     "subtype": "decision",
+     "title": "Playtest ladder ordered cheapest feedback first",
+     "entities": [
+      "Playtest Ladder",
+      "Mo Adeyemi"
+     ],
+     "rationale": "Cheapest feedback first: Mo's group surfaces breakage within an hour, strangers show whether the game is boring, and boring is the expensive problem.",
+     "salience": 7,
+     "category": "decision",
+     "date": "2026-05-30",
+     "provenance": "2026-05-30-b7c2d5e1",
+     "quote": "cheapest feedback first. mo's group will tell me it's broken in an hour, the strangers tell me whether it's boring, and boring is the expensive problem."
+    },
+    {
+     "kind": "fact",
+     "entity_type": "concept",
+     "entity": "Slow Build",
+     "aliases": [
+      "Slow Build"
+     ],
+     "key": "definition",
+     "content": "Slow build means small steps and nothing merged that hasn't been in front of a human; the user says this fits how they work generally.",
+     "salience": 6,
+     "category": "preference",
+     "valid_from": "2026-05-30",
+     "provenance": "2026-05-30-b7c2d5e1",
+     "quote": "slow build, small steps, nothing merged that hasn't been in front of a human."
+    }
+   ],
+   "error": null
+  },
+  {
+   "source_id": "2026-06-11-4a7e2f60",
+   "path": "examples/vault/episodic/sessions/2026-06-11-4a7e2f60.md",
+   "body": "### user\n\npipeworks is public now, MIT licence, twenty six stars in a day which is twenty six more than i expected.\n\n### assistant\n\nAre you going to maintain it?\n\n### user\n\nit's finished. i'll take bug reports, i'm not taking feature requests. the tool does one thing and the one thing works.\n",
+   "candidates": [],
+   "error": "extractor JSON malformed"
+  },
+  {
+   "source_id": "2026-06-25-2c6b9d84",
+   "path": "examples/vault/episodic/sessions/2026-06-25-2c6b9d84.md",
+   "body": "### user\n\nthe tide loop is wrong. flooding every three turns is a metronome, players stopped reading it after the second round. moving to a tide track that fills based on the cards you play.\n\n### assistant\n\nSo the player causes the flood?\n\n### user\n\nyes, and that's the entire fix. now the water is a consequence instead of a timer, and mo's group got it without me explaining anything.\n",
+   "candidates": [
+    {
+     "kind": "fact",
+     "entity_type": "project",
+     "entity": "Tidewright",
+     "aliases": [
+      "Tidewright",
+      "the game"
+     ],
+     "key": "mechanic",
+     "content": "Flooding is driven by a tide track that fills based on the cards the player plays. It replaces the timer-based tide loop, so the water is a consequence of play instead of a timer.",
+     "salience": 8,
+     "category": "decision",
+     "valid_from": "2026-06-25",
+     "provenance": "2026-06-25-2c6b9d84",
+     "quote": "moving to a tide track that fills based on the cards you play."
+    },
+    {
+     "kind": "fact",
+     "entity_type": "concept",
+     "entity": "Tide Loop",
+     "aliases": [
+      "Tide Loop",
+      "tide track"
+     ],
+     "key": "definition",
+     "content": "Rejected design: flooding every three turns on a fixed timer. It became a metronome, and players stopped reading it after the second round. Superseded by the tide track, which fills from the cards played.",
+     "salience": 7,
+     "category": "decision",
+     "valid_from": "2026-06-25",
+     "provenance": "2026-06-25-2c6b9d84",
+     "quote": "flooding every three turns is a metronome, players stopped reading it after the second round."
+    },
+    {
+     "kind": "event",
+     "subtype": "decision",
+     "title": "Replaced the Tide Loop with a card-driven tide track in Tidewright",
+     "entities": [
+      "Tidewright",
+      "Tide Loop"
+     ],
+     "rationale": "Flooding every three turns became a metronome, and players stopped reading it after the second round.",
+     "outcome": "The water is now a consequence of the cards the player plays instead of a timer.",
+     "salience": 7,
+     "category": "decision",
+     "date": "2026-06-25",
+     "provenance": "2026-06-25-2c6b9d84",
+     "quote": "moving to a tide track that fills based on the cards you play."
+    }
+   ],
+   "error": null
+  },
+  {
+   "source_id": "2026-07-14-8a5f3b20",
+   "path": "examples/vault/episodic/sessions/2026-07-14-8a5f3b20.md",
+   "body": "### user\n\ncoldwater paused harbourlight. their own milestone slipped so my invoice slipped with it. priya was straight about it, which does not help the bank.\n\n### assistant\n\nWhat does that do to the runway?\n\n### user\n\nrunway is five months now, not nine. that number is the thing that decides everything else this year.\n",
+   "candidates": [
+    {
+     "kind": "fact",
+     "entity_type": "project",
+     "entity": "Harbourlight",
+     "aliases": [
+      "Harbourlight",
+      "the Coldwater contract"
+     ],
+     "key": "status",
+     "content": "Coldwater paused Harbourlight because Coldwater's own milestone slipped, and the user's invoice slipped with it.",
+     "salience": 7,
+     "category": "state",
+     "valid_from": "2026-07-14",
+     "provenance": "2026-07-14-8a5f3b20",
+     "quote": "coldwater paused harbourlight"
+    },
+    {
+     "kind": "event",
+     "subtype": "note",
+     "title": "Coldwater paused Harbourlight",
+     "entities": [
+      "Harbourlight",
+      "Coldwater Interactive"
+     ],
+     "rationale": "Coldwater's own milestone slipped, so the user's invoice slipped with it.",
+     "outcome": "Invoice delayed; runway cut from nine months to five.",
+     "salience": 7,
+     "category": "milestone",
+     "date": "2026-07-14",
+     "provenance": "2026-07-14-8a5f3b20",
+     "quote": "their own milestone slipped so my invoice slipped with it"
+    },
+    {
+     "kind": "fact",
+     "entity_type": "concept",
+     "entity": "Runway",
+     "aliases": [
+      "Runway",
+      "savings"
+     ],
+     "key": "state",
+     "content": "Runway is five months, down from nine. This number decides everything else this year.",
+     "salience": 9,
+     "category": "state",
+     "valid_from": "2026-07-14",
+     "provenance": "2026-07-14-8a5f3b20",
+     "quote": "runway is five months now, not nine"
+    },
+    {
+     "kind": "fact",
+     "entity_type": "person",
+     "entity": "Priya Raman",
+     "aliases": [
+      "Priya",
+      "Priya Raman"
+     ],
+     "key": "conduct",
+     "content": "Was straight with the user about the Harbourlight pause and the slipped invoice.",
+     "salience": 4,
+     "category": "fact",
+     "valid_from": "2026-07-14",
+     "provenance": "2026-07-14-8a5f3b20",
+     "quote": "priya was straight about it"
+    }
+   ],
+   "error": null
+  },
+  {
+   "source_id": "2026-07-23-f10b7c65",
+   "path": "examples/vault/episodic/sessions/2026-07-23-f10b7c65.md",
+   "body": "### user\n\njune okafor is doing the key art. one illustration, capsule and steam page, that's the whole brief.\n\n### assistant\n\nAnything else moving?\n\n### user\n\nthe plan underneath all of this hasn't changed: drop contract work entirely by mid 2027 and live off the game. everything i decide this year is either protecting that or spending it.\n",
+   "candidates": [
+    {
+     "kind": "fact",
+     "entity_type": "goal",
+     "entity": "Go Full-Time Indie",
+     "aliases": [
+      "Go Full-Time Indie"
+     ],
+     "key": "state",
+     "content": "The plan is to drop contract work entirely by mid 2027 and live off the game. Every decision made this year is either protecting that plan or spending on it.",
+     "salience": 9,
+     "category": "decision",
+     "valid_from": "2026-07-23",
+     "provenance": "2026-07-23-f10b7c65",
+     "quote": "the plan underneath all of this hasn't changed: drop contract work entirely by mid 2027 and live off the game"
+    },
+    {
+     "kind": "fact",
+     "entity_type": "project",
+     "entity": "Tidewright",
+     "aliases": [
+      "Tidewright",
+      "the game"
+     ],
+     "key": "art",
+     "content": "Key art is being done by June Okafor. It is one illustration, used for the capsule and the Steam page.",
+     "salience": 6,
+     "category": "state",
+     "valid_from": "2026-07-23",
+     "provenance": "2026-07-23-f10b7c65",
+     "quote": "june okafor is doing the key art. one illustration, capsule and steam page, that's the whole brief."
+    }
+   ],
+   "error": null
+  },
+  {
+   "source_id": "2026-07-24",
+   "path": "examples/vault/episodic/inbox/2026-07-24.md",
+   "body": "## capture 2026-07-24\n\narcade night went badly. the tide track reads fine but the card costs are unreadable at a distance and two people quit at the tutorial. fix is probably typography, not design, which is the good kind of problem.\n",
+   "candidates": [
+    {
+     "kind": "event",
+     "subtype": "note",
+     "title": "Arcade night playtest: card costs unreadable at a distance, two players quit at tutorial",
+     "entities": [
+      "Tidewright"
+     ],
+     "rationale": "At arcade night the tide track read fine, but card costs were unreadable at a distance and two people quit at the tutorial. The suspected fix is typography rather than design.",
+     "outcome": "Suspected fix is typography, not design",
+     "salience": 5,
+     "category": "milestone",
+     "date": "2026-07-24",
+     "provenance": "2026-07-24",
+     "quote": "the card costs are unreadable at a distance and two people quit at the tutorial"
+    }
+   ],
+   "error": null
+  }
+ ]
+}

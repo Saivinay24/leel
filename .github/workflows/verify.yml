@@ -1,0 +1,128 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core:
+    # The memory half must stay dependency-free. Nothing is pip-installed in
+    # this job, so an import that reaches for a third-party package fails here
+    # rather than in somebody's hook, mid-conversation, months from now.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: The engine imports with an empty environment
+        run: |
+          python3 -c "
+          import importlib
+          for m in ['config','core','indexer','recall','capture','hooks',
+                    'consolidate','maintain','onboard','verify','switch',
+                    'injected','backfill','tokens','agents','mcp','lint']:
+              importlib.import_module('leel.' + m)
+          print('all core modules import with no dependencies installed')
+          "
+
+      - name: Vault checks
+        run: python3 -m leel verify
+
+      - name: Demo corpus rebuilds deterministically
+        # seed_persona.py --reset must reproduce the checked-in vault byte for
+        # byte, otherwise the fixture the verifier asserts against has drifted.
+        run: |
+          python3 tools/seed_persona.py --reset
+          git diff --exit-code -- examples/vault
+
+      - name: Vault checks again, against the rebuilt corpus
+        run: python3 -m leel verify
+
+      - name: Retrieval benchmark
+        # Scores the injected block only, no model call.
+        run: python3 eval/benchmark.py
+
+  window:
+    # The other half. Structural checks and behavioural tests, still without
+    # the microphone or speech extras — that combination is what a new user has
+    # before they install anything optional, and it has to work.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.10", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install with the window, without the microphone
+        run: python3 -m pip install --quiet -e ".[window,dev]"
+
+      - name: Structural checks
+        run: python3 verify.py
+
+      - name: Tests
+        run: python3 -m pytest tests -q
+
+  package:
+    # The UI is the product. A wheel that ships the Python and omits the page
+    # installs cleanly, starts cleanly, and serves a blank window.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: |
+          python3 -m pip install --quiet build
+          python3 -m build
+
+      - name: Wheel carries the whole UI
+        run: |
+          python3 - <<'PY'
+          import glob, sys, zipfile
+          wheel = glob.glob("dist/*.whl")[0]
+          names = set(zipfile.ZipFile(wheel).namelist())
+          needed = [
+              "leel/voice/ui/index.html",
+              "leel/voice/ui/app.js",
+              "leel/voice/ui/orb.js",
+              "leel/voice/ui/style.css",
+              "leel/voice/ui/vendor/xterm.js",
+              "leel/voice/ui/vendor/xterm.css",
+              "leel/gui/wizard.html",
+          ]
+          missing = [n for n in needed if n not in names]
+          sys.exit(f"missing from wheel: {missing}") if missing else print("ok:", wheel)
+          PY
+
+      - name: A bare install works and explains what it is missing
+        # `pip install leel` with no extras must give a working CLI and a
+        # working diagnostic. The two commands that cannot work bare must say
+        # so in a sentence naming the fix, not raise ImportError or
+        # FileNotFoundError at the user.
+        run: |
+          cd "$(mktemp -d)"                     # out of the checkout, like a user
+          python3 -m pip install --quiet "$OLDPWD"/dist/*.whl || \
+            python3 -m pip install --quiet "$GITHUB_WORKSPACE"/dist/*.whl
+          leel --help > /dev/null
+          leel --help > /dev/null              # the old name still answers
+          leel doctor || true                    # findings are not build errors
+          leel voice  2>&1 | grep -q 'pip install' || { echo "voice did not name the extra"; exit 1; }
+          leel verify 2>&1 | grep -q 'git clone' || { echo "verify did not name the repo"; exit 1; }

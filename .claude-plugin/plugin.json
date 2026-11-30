@@ -1,0 +1,32 @@
+{
+  "name": "leel",
+  "version": "0.1.0",
+  "description": "Local-first memory for coding agents: your identity loads at session start, relevant facts are recalled on every prompt, and each session is captured into a vault of plain markdown files you own.",
+  "author": {
+    "name": "Sai Vinay Bhoomireddy"
+  },
+  "homepage": "https://github.com/Saivinay24/leel",
+  "repository": "https://github.com/Saivinay24/leel",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "agent-memory",
+    "knowledge-graph",
+    "local-first",
+    "hooks",
+    "mcp"
+  ],
+  "network": {
+    "hosts": []
+  },
+  "hooks": "./plugin/hooks.json",
+  "mcpServers": {
+    "leel": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/plugin/run.py",
+        "mcp"
+      ]
+    }
+  }
+}

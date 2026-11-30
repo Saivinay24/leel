@@ -1,0 +1,17 @@
+{
+  "name": "leel",
+  "owner": {
+    "name": "Sai Vinay Bhoomireddy"
+  },
+  "description": "Leel: local-first memory for coding agents",
+  "plugins": [
+    {
+      "name": "leel",
+      "source": "./",
+      "description": "Local-first memory for coding agents: identity at session start, recall on every prompt, session capture on stop.",
+      "version": "0.1.0",
+      "category": "productivity",
+      "homepage": "https://github.com/Saivinay24/leel"
+    }
+  ]
+}
