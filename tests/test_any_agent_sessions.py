@@ -49,6 +49,10 @@ def test_resume_opens_the_right_cli():
 
 
 def test_same_dir_handles_private_tmp():
+    import os
+    import pytest
+    if not os.path.isdir("/private/tmp"):
+        pytest.skip("/private/tmp is how macOS spells /tmp")
     assert adapters._same_dir("/tmp", "/private/tmp")
     assert not adapters._same_dir("/tmp", "/usr")
 
