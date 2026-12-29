@@ -75,10 +75,8 @@ LOG_KEEP_BYTES = 200_000
 # ---- config --------------------------------------------------------------
 
 def load_config() -> dict:
-    try:
-        cfg = json.loads(CONFIG.read_text())
-    except (OSError, ValueError):
-        cfg = {}
+    from .settings import read_config
+    cfg = read_config(CONFIG)
     cfg.setdefault("cadence", DEFAULT_CADENCE)
     cfg.setdefault("autoConsolidate", True)
     return cfg

@@ -15,12 +15,9 @@ shipping a feature that quietly works less well on two of them:
   Codex          AGENTS.md           `recall` MCP tool       `remember` tool
   Gemini CLI     GEMINI.md           `recall` MCP tool       `remember` tool
 
-Only Claude Code has lifecycle hooks. On the other two, identity still arrives
-involuntarily — the context file is read every session, that is what it is for —
-but recall becomes something the model elects to do, and capture likewise. The
-install prints this. A user who is choosing between agents should be told which
-one gives them the better version, and a user on Codex should know that "it
-didn't remember" has a different cause there than it would on Claude.
+Leel uses lifecycle hooks for Claude Code. On Codex and Gemini the context
+file asks the model to call the tools. Loading the file alone does not
+load the user's identity or guarantee recall or capture.
 
 WHAT WAS OBSERVED, AND WHAT WAS NOT
 -----------------------------------
@@ -292,8 +289,8 @@ def wire_codex(project: Path, vault: Path, apply: bool) -> Wiring:
 
     return Wiring(agent="codex", path=path, changed=notes,
                   wrote=apply and (changed or ctx_changed), backup=backup,
-                  note="MCP tools: identity involuntary via AGENTS.md, "
-                       "recall and capture are the model's call")
+                  note="AGENTS.md asks the agent to call identity, recall and remember. "
+                       "The agent can skip these calls.")
 
 
 # -------------------------------------------------------------------- gemini
@@ -407,13 +404,74 @@ def wire_gemini(project: Path, vault: Path, apply: bool) -> Wiring:
 
     return Wiring(agent="gemini", path=path, changed=notes,
                   wrote=apply and (changed or ctx_changed), backup=backup,
-                  note="MCP tools: identity involuntary via GEMINI.md, "
-                       "recall and capture are the model's call")
+                  note="GEMINI.md asks the agent to call identity, recall and remember. "
+                       "The agent can skip these calls.")
+
+
+# ------------------------------------------------------------------ opencode
+
+def opencode_home() -> Path:
+    """$XDG_CONFIG_HOME/opencode, else ~/.config/opencode (checked live, 1.19.6:
+    `opencode mcp list` honours XDG_CONFIG_HOME)."""
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "opencode"
+
+
+def merge_opencode_config(config: dict, vault: Path) -> tuple[dict, bool]:
+    command, args, env = mcp_command(vault)
+    entry: dict = {"type": "local", "command": [command, *args], "enabled": True}
+    if env:
+        entry["environment"] = env
+    servers = config.setdefault("mcp", {})
+    if not isinstance(servers, dict):
+        raise SystemExit("`mcp` in your OpenCode config is not an object; "
+                         "fix or move it before wiring")
+    if servers.get(SERVER_KEY) == entry:
+        return config, False
+    servers[SERVER_KEY] = entry
+    config.setdefault("$schema", "https://opencode.ai/config.json")
+    return config, True
+
+
+def wire_opencode(project: Path, vault: Path, apply: bool) -> Wiring:
+    """MCP server in opencode.json, instructions in the project's AGENTS.md.
+
+    Always the plain `opencode.json`, never the user's `opencode.jsonc`:
+    OpenCode merges both (checked live), and rewriting a .jsonc would throw
+    away its comments.
+    """
+    path = opencode_home() / "opencode.json"
+    config: dict = {}
+    if path.exists():
+        try:
+            config = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"{path} is not valid JSON ({exc}); fix or move it first")
+        if not isinstance(config, dict):
+            raise SystemExit(f"{path} is not a JSON object; fix or move it first")
+    merged, changed = merge_opencode_config(copy.deepcopy(config), vault)
+    ctx_path = project / "AGENTS.md"
+    ctx_text, ctx_changed = merge_context_file(ctx_path, CONTEXT_INSTRUCTIONS)
+    notes = [f"mcp.{SERVER_KEY}: {'wired' if changed else 'already wired'}",
+             f"AGENTS.md: {'updated' if ctx_changed else 'already current'}"]
+    backup = None
+    if apply and changed:
+        backup = _backup(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
+    if apply and ctx_changed:
+        ctx_path.parent.mkdir(parents=True, exist_ok=True)
+        ctx_path.write_text(ctx_text, encoding="utf-8")
+    return Wiring(agent="opencode", path=path, changed=notes,
+                  wrote=apply and (changed or ctx_changed), backup=backup,
+                  note="MCP tools: identity via AGENTS.md, recall and capture "
+                       "are the model's call")
 
 
 # ------------------------------------------------------------------- registry
 
-ADAPTERS = {"claude": wire_claude, "codex": wire_codex, "gemini": wire_gemini}
+ADAPTERS = {"claude": wire_claude, "codex": wire_codex, "gemini": wire_gemini,
+            "opencode": wire_opencode}
 
 # How to tell whether the user actually has each one. The config directory
 # counts as well as the binary: somebody may have the desktop app and not the
@@ -422,6 +480,7 @@ PRESENCE = {
     "claude": ("claude", Path.home() / ".claude"),
     "codex": ("codex", Path.home() / ".codex"),
     "gemini": ("gemini", Path.home() / ".gemini"),
+    "opencode": ("opencode", Path.home() / ".config" / "opencode"),
 }
 
 
@@ -479,6 +538,14 @@ def verify_wiring(agent: str, vault: Path,
         except (OSError, ValueError):
             return False, str(path)
         return SERVER_KEY in (data.get("mcpServers") or {}), str(path)
+
+    if agent == "opencode":
+        path = opencode_home() / "opencode.json"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False, str(path)
+        return SERVER_KEY in (data.get("mcp") or {}), str(path)
 
     return False, agent
 

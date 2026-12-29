@@ -84,7 +84,7 @@ def check_cli(env: dict, home: Path) -> None:
 
     p = run([], env)
     check("`leel` with no arguments prints usage",
-          PASS if p.returncode == 0 and "usage: mem" in p.stdout else FAIL,
+          PASS if p.returncode == 0 and "usage: leel" in p.stdout else FAIL,
           p.stderr.strip()[:90])
 
     p = run(["nonsense-command"], env)
@@ -233,14 +233,14 @@ def check_onboarding(env: dict, home: Path) -> None:
 def check_wiring(env: dict, home: Path) -> None:
     print("\nWIRING INTO AGENTS")
 
-    p = run(["init", "--dry-run"], env)
+    p = run(["init", "--dry-run"], env, cwd=home)
     check("`leel init --dry-run` reports without writing",
           PASS if p.returncode == 0 else FAIL, p.stderr.strip()[:90])
     settings = home / ".claude" / "settings.json"
     check("a dry run really wrote nothing",
           PASS if not settings.exists() else FAIL, str(settings))
 
-    p = run(["init"], env)
+    p = run(["init"], env, cwd=home)
     check("`leel init` wires the agents that are present",
           PASS if p.returncode == 0 else FAIL, p.stderr.strip()[:90])
 
@@ -252,7 +252,7 @@ def check_wiring(env: dict, home: Path) -> None:
             has = False
         check("Claude Code's settings.json gets valid hooks",
               PASS if has else FAIL)
-        p = run(["init"], env)
+        p = run(["init"], env, cwd=home)
         again = json.loads(settings.read_text()) if settings.exists() else {}
         check("running it twice does not duplicate them",
               PASS if json.dumps(again).count("leel hook") ==
@@ -359,7 +359,7 @@ def _ws_snapshot(port: int, token: str) -> tuple[bool, int]:
             async with s.ws_connect(f"http://127.0.0.1:{port}/ws",
                                     headers={"X-Leel-Token": token}) as ws:
                 seen = {}
-                for _ in range(8):
+                for _ in range(32):
                     msg = await asyncio.wait_for(ws.receive(), timeout=5)
                     if msg.type is not aiohttp.WSMsgType.TEXT:
                         break
@@ -380,12 +380,16 @@ def _ws_snapshot(port: int, token: str) -> tuple[bool, int]:
 # 6. the mac app
 # --------------------------------------------------------------------------
 
-def check_bundle() -> None:
+def check_bundle(bundle=None) -> None:
     print("\nTHE MAC APP")
     if sys.platform != "darwin":
         check("the bundle", SKIP, "not macOS")
         return
-    app = Path("/Applications/Leel.app")
+    app = Path.home() / "Applications/Leel.app"
+    if not app.is_dir():
+        app = Path("/Applications/Leel.app")
+    if bundle:
+        app = Path(bundle).resolve()
     if not app.is_dir():
         check("Leel.app is installed", SKIP, "not built yet")
         return
@@ -413,7 +417,7 @@ def check_bundle() -> None:
     check("the interpreter it was built against still exists",
           PASS if ok else FAIL, py)
     if ok:
-        p = subprocess.run([py, "-c", "import leel; print(mem.__file__)"],
+        p = subprocess.run([py, "-c", "import leel; print(leel.__file__)"],
                            capture_output=True, text=True)
         check("that interpreter can import leel",
               PASS if p.returncode == 0 else FAIL,
@@ -426,6 +430,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="release_check.py")
     ap.add_argument("--keep", action="store_true",
                     help="leave the throwaway HOME behind for inspection")
+    ap.add_argument("--bundle", help="Check a locally built Leel.app")
     args = ap.parse_args(argv)
 
     home = Path(tempfile.mkdtemp(prefix="mem-release-"))
@@ -438,7 +443,7 @@ def main(argv=None) -> int:
         check_onboarding(env, home)
         check_wiring(env, home)
         check_window(env, home)
-        check_bundle()
+        check_bundle(args.bundle)
     finally:
         if not args.keep:
             shutil.rmtree(home, ignore_errors=True)

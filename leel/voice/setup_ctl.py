@@ -30,14 +30,19 @@ that spends real money is `consolidate`, and it says so.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .paths import STATE, ensure_state, vault
 
 STATE_FILE = STATE / "setup.json"
+# The sessions the person ticked in the first-run picker. The backfill step
+# imports exactly these; without a file it imports everything it finds.
+SELECTION_FILE = STATE / "backfill-selection.json"
 
 STEPS = [
     {
@@ -84,13 +89,54 @@ STEP_IDS = [s["id"] for s in STEPS]
 TIMEOUT = 1800          # a backfill over thousands of transcripts is not quick
 
 
-def load() -> dict:
+def sessions() -> dict:
+    """Every Claude Code session on this machine, for the first-run picker.
+
+    Read in-process (it only reads), so the picker can open the moment the
+    window does instead of waiting on a subprocess.
+    """
+    from leel import backfill
+    inv = backfill.inventory(vault())
+    inv["picked"] = sorted(load_selection() or [])
+    return inv
+
+
+def save_selection(ids: list[str]) -> int:
+    ensure_state()
+    clean = sorted({str(i).strip() for i in ids if str(i).strip()})
+    SELECTION_FILE.write_text(json.dumps(clean))
+    return len(clean)
+
+
+def load_selection() -> set[str] | None:
     try:
-        data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {"done": [], "dismissed": False}
-    data.setdefault("done", [])
-    data.setdefault("dismissed", False)
+        return set(json.loads(SELECTION_FILE.read_text()))
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def step_args(step: dict, dry: bool = False) -> list[str] | None:
+    """A step's command, with the picker's choice applied to the backfill.
+
+    The preview gets the same selection as the real run. Without it, Preview
+    after ticking one session answered "taking all 494 (1700.9 MB)": a dry run
+    describing an import nobody asked for.
+    """
+    base = step.get("dry") if dry else step["args"]
+    if base is None:
+        return None
+    args = list(base)
+    if step["id"] == "backfill" and SELECTION_FILE.exists():
+        args += ["--ids-file", str(SELECTION_FILE)]
+    return args
+
+
+def load() -> dict:
+    from .settings import read_config
+    data = read_config(STATE_FILE)
+    if not isinstance(data.get("done"), list):
+        data["done"] = []
+    data["dismissed"] = data.get("dismissed") is True
     return data
 
 
@@ -141,7 +187,132 @@ def status() -> dict:
         # has said no. Nagging somebody who is already set up is the fastest
         # way to make an onboarding flow something people learn to close.
         "needed": notes < 5 and not data["dismissed"],
+        "picked": len(load_selection() or ()),
     }
+
+
+def _availability(name: str) -> str:
+    """Use the CLI's own local status. Never expose account details to the UI."""
+    exe = shutil.which(name)
+    if not exe:
+        return "missing"
+    if name == "opencode":
+        return "ready"
+    args = ["auth", "status", "--json"] if name == "claude" else ["login", "status"]
+    try:
+        p = subprocess.run([exe, *args], stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True, timeout=3)
+        if name == "claude":
+            signed = json.loads(p.stdout).get("loggedIn")
+            if signed is False:
+                return "signed out"
+            if signed is True and p.returncode == 0:
+                return "ready"
+        else:
+            message = (p.stdout + p.stderr).strip().lower()
+            if "not logged in" in message:
+                return "signed out"
+            if "logged in" in message and p.returncode == 0:
+                return "ready"
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        pass
+    return "unknown"
+
+
+def provider_command(name: str, action: str) -> str:
+    """Only these commands may open in a visible local setup terminal."""
+    from . import agents_ui, hands
+    if action == "login":
+        return {"claude": "claude auth login", "codex": "codex login"}.get(name, "")
+    if action != "install":
+        return ""
+    if name == "driver":
+        # Match install.sh without restarting Leel or touching unrelated settings.
+        return ('(f=$(mktemp -t leel-cua.XXXXXX) && '
+                'curl -fsSL https://cua.ai/driver/install.sh -o "$f" && '
+                f'CUA_DRIVER_RS_VERSION={hands.PINNED} CUA_DRIVER_RS_TELEMETRY_ENABLED=0 '
+                'CUA_TELEMETRY_ENABLED=0 CUA_DRIVER_NO_CONNECT=1 CUA_DRIVER_NO_TEST=1 '
+                '/bin/bash "$f" --no-connect --no-test --no-modify-path)')
+    if name == "claude":
+        return "npm i -g @anthropic-ai/claude-code"
+    if name in ("opencode", "codex"):
+        return agents_ui.AGENTS[name]["installCmd"]
+    return ""
+
+
+def drive_access(open_panel: str = "") -> dict:
+    """Probe without prompting. Only an explicit click opens System Settings."""
+    from . import hands
+    if not hands.driver():
+        return {"driver": False}
+    current = hands.permissions()
+    panels = {"accessibility": "Privacy_Accessibility", "screen": "Privacy_ScreenCapture"}
+    if open_panel in panels and not current.get(open_panel):
+        url = "x-apple.systempreferences:com.apple.preference.security?" + panels[open_panel]
+        subprocess.Popen(["/usr/bin/open", url])
+    return dict(current, driver=True)
+
+
+def web_sites() -> list[dict]:
+    """The chat sites the web route knows, for the setup screen."""
+    from ..relay.chrome import SITES
+    return [{"key": s.key, "name": s.name, "maker": s.maker, "home": s.home,
+             "tested": bool(s.tested)} for s in SITES.values()]
+
+
+def web_accounts() -> dict:
+    """Which of them Chrome is signed in to. Opens and closes each page."""
+    from ..relay import chrome
+    found = chrome.accounts(lambda _: None)
+    return found or {key: "not connected" for key in chrome.SITES}
+
+
+def web_connect() -> str:
+    """Get Chrome ready for the person's three clicks. Returns the folder to pick."""
+    import subprocess
+    import sys
+    from ..relay import chrome
+    folder = str(chrome.install())
+    if sys.platform == "darwin":
+        subprocess.run(["pbcopy"], input=folder, text=True)
+        subprocess.run(["open", "-a", "Google Chrome", "chrome://extensions"],
+                       capture_output=True)
+    return folder
+
+
+def web_open(key: str) -> bool:
+    """Show a site in the person's Chrome, for them to sign in."""
+    import subprocess
+    from ..relay.chrome import SITES
+    if key not in SITES:
+        return False
+    return subprocess.run(["open", "-a", "Google Chrome", SITES[key].home],
+                          capture_output=True).returncode == 0
+
+
+def window_status() -> dict:
+    from . import hands, settings
+    data = status()
+    defaults = settings.load_defaults()
+    # Side by side: each CLI may take seconds to answer, and the person is
+    # looking at "Checking" the whole time.
+    names = ("claude", "codex", "opencode")
+    with ThreadPoolExecutor(len(names)) as pool:
+        agents = dict(zip(names, pool.map(_availability, names)))
+    current = defaults["voiceAgent"]
+    suggested = next((key for key in agents if agents[key] == "ready"), "opencode")
+    data["power"] = {
+        "agents": agents,
+        "current": current,
+        "selected": current if current in agents else suggested,
+        "web": current == "opencode" and defaults["driveWeb"] is True,
+        "webSites": defaults["webSites"],
+        "sites": web_sites(),
+        "first": current == "auto" and data["needed"],
+        "driver": bool(hands.driver()),
+        "npm": bool(shutil.which("npm")),
+    }
+    return data
 
 
 class Runner:
@@ -156,7 +327,7 @@ class Runner:
         self.running = ""
         self._lock = threading.Lock()
 
-    def start_all(self) -> dict:
+    def start_all(self, ids: list[str] | None = None) -> dict:
         """Every step, in order, stopping at the first failure.
 
         THE FOUR STEPS ARE NOT FOUR DECISIONS. They are one decision -- set
@@ -172,15 +343,18 @@ class Runner:
             if self.running:
                 return {"ok": False, "error": f"{self.running} is still running"}
             self.running = "all"
+        if ids is not None:
+            save_selection(ids)
         threading.Thread(target=self._run_all, daemon=True).start()
         return {"ok": True, "error": ""}
 
     def _run_all(self) -> None:
         try:
             for step in STEPS:
-                self._emit(step="all", line=f"$ leel {' '.join(step['args'])}",
+                args = step_args(step)
+                self._emit(step="all", line=f"$ leel {' '.join(args)}",
                            start=(step is STEPS[0]))
-                code = self._exec(step, list(step["args"]))
+                code = self._exec(step, args)
                 if code != 0:
                     self._emit(step="all", done=True, ok=False,
                                line=f"stopped at \"{step['name']}\" (exit {code}). "
@@ -193,16 +367,19 @@ class Runner:
             self.running = ""
             self.dash.emit_raw({"t": "setup", "v": status()})
 
-    def start(self, step_id: str, dry: bool = False) -> dict:
+    def start(self, step_id: str, dry: bool = False, ids: list[str] | None = None) -> dict:
         step = next((s for s in STEPS if s["id"] == step_id), None)
         if step is None:
             return {"ok": False, "error": f"unknown step {step_id!r}"}
-        args = step.get("dry") if dry else step["args"]
+        if ids is not None and step_id == "backfill" and not self.running:
+            save_selection(ids)
+        args = step_args(step, dry)
         if args is None:
             return {"ok": False, "error": "this step has no dry run"}
-        return self.start_args(step_id, args)
+        return self.start_args(step_id, args, dry=dry)
 
-    def start_args(self, step_id: str, args: list[str], note: str = "") -> dict:
+    def start_args(self, step_id: str, args: list[str], note: str = "",
+                   dry: bool = False) -> dict:
         """Run an arbitrary `leel` command through the same one-at-a-time gate.
 
         The interview's final step is `leel onboard <file> --apply`, which is
@@ -216,7 +393,9 @@ class Runner:
             self.running = step_id
         step = next((s for s in STEPS if s["id"] == step_id),
                     {"id": step_id, "name": step_id})
-        threading.Thread(target=self._run, args=(step, list(args), False, note),
+        # `dry` has to reach _run: passed as False, a Preview of "Wire it into
+        # your agents" ticked the step as done with nothing wired.
+        threading.Thread(target=self._run, args=(step, list(args), dry, note),
                          daemon=True).start()
         return {"ok": True, "error": ""}
 

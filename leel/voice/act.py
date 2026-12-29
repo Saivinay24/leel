@@ -1,5 +1,5 @@
 """
-leel do — hands for the clone. Opening apps, music, volume, mail, looking at
+leel do: hands for the clone. Opening apps, music, volume, mail, looking at
 the screen, and pointing at something on it.
 
 WHY THIS EXISTS

@@ -21,7 +21,7 @@ from leel.voice import agents_ui                                  # noqa: E402
 def test_every_supported_agent_is_reported(monkeypatch):
     monkeypatch.setattr(agents_ui.shutil, "which", lambda b: None)
     names = {a["name"] for a in agents_ui.installed(probe_version=False)}
-    assert names == {"claude", "codex", "gemini"}
+    assert names == {"claude", "codex", "gemini", "opencode", "cursor"}
 
 
 def test_a_missing_agent_carries_the_command_that_fixes_it(monkeypatch):
@@ -50,7 +50,7 @@ def test_the_version_probe_is_optional(monkeypatch):
     agents_ui.installed(probe_version=False)
     assert calls == []
     agents_ui.installed(probe_version=True)
-    assert len(calls) == 3
+    assert len(calls) == len(agents_ui.AGENTS)
 
 
 def test_a_version_probe_that_fails_is_not_fatal(monkeypatch):

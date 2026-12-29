@@ -287,3 +287,103 @@ def test_the_mac_says_nothing_while_a_phone_call_is_live():
     dash.call.closed = True
     loop._enqueue("back in the room", "reply")
     assert Spk.said == ["back in the room"]
+
+
+def test_go_is_the_whole_phone_app_setup_in_one_step(monkeypatch, capsys):
+    from leel.voice import phone_cli, tunnel
+    calls = []
+    monkeypatch.setattr(tunnel, "public_url", lambda port: "")
+    monkeypatch.setattr(tunnel, "serve", lambda port: (calls.append(port) or True, "https://mac.tail.ts.net"))
+    monkeypatch.setattr("shutil.which", lambda name: None)
+    assert phone_cli.main(["go"]) == 0
+    out = capsys.readouterr().out
+    assert phone.load()["enabled"] and calls == [phone.load()["port"]]
+    assert f"https://mac.tail.ts.net/phone?k={phone.web_token()}" in out
+
+
+def test_go_says_why_when_tailscale_is_not_ready(monkeypatch, capsys):
+    from leel.voice import phone_cli, tunnel
+    monkeypatch.setattr(tunnel, "public_url", lambda port: "")
+    monkeypatch.setattr(tunnel, "serve", lambda port: (False, "Tailscale is installed but not connected."))
+    assert phone_cli.main(["go"]) == 1
+    assert "not connected" in capsys.readouterr().out
+
+
+def test_go_keeps_the_login_token_out_of_process_arguments(monkeypatch, capsys):
+    """Arguments are readable by every user on the Mac (`ps`); stdin is not."""
+    from leel.voice import phone_cli, tunnel
+    ran = []
+
+    class Done:
+        returncode = 0
+    monkeypatch.setattr(tunnel, "public_url", lambda port: "https://mac.tail.ts.net")
+    monkeypatch.setattr("shutil.which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr("subprocess.run", lambda argv, **kw: ran.append((argv, kw.get("input"))) or Done())
+    assert phone_cli.main(["go"]) == 0
+    tok = phone.web_token()
+    assert len(ran) == 2 and all(tok not in " ".join(argv) for argv, _ in ran)
+    assert all(tok.encode() in data for _, data in ran)          # qrencode and pbcopy both got it on stdin
+    assert "Scan this" in capsys.readouterr().out
+
+
+def test_go_does_not_claim_a_qr_code_that_was_not_drawn(monkeypatch, capsys):
+    from leel.voice import phone_cli, tunnel
+
+    class Failed:
+        returncode = 1
+    monkeypatch.setattr(tunnel, "public_url", lambda port: "https://mac.tail.ts.net")
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/qrencode" if name == "qrencode" else None)
+    monkeypatch.setattr("subprocess.run", lambda argv, **kw: Failed())
+    assert phone_cli.main(["go"]) == 0
+    out = capsys.readouterr().out
+    assert "Scan this" not in out and "/phone?k=" in out
+
+
+def test_go_that_fails_leaves_phone_access_as_it_was(monkeypatch, capsys):
+    from leel.voice import phone_cli, tunnel
+    monkeypatch.setattr(tunnel, "public_url", lambda port: "")
+    monkeypatch.setattr(tunnel, "serve", lambda port: (False, "Install Tailscale on this Mac and your phone"))
+    assert not phone.load()["enabled"]
+    assert phone_cli.main(["go"]) == 1 and not phone.load()["enabled"]      # was off: still off
+    phone.update(enabled=True)
+    assert phone_cli.main(["go"]) == 1 and phone.load()["enabled"]          # was on: still on
+
+
+def test_go_says_to_restart_leel_when_it_just_turned_phone_access_on(monkeypatch, capsys):
+    from leel.voice import phone_cli, tunnel
+    monkeypatch.setattr(tunnel, "public_url", lambda port: "https://mac.tail.ts.net")
+    monkeypatch.setattr("shutil.which", lambda name: None)
+    assert phone_cli.main(["go"]) == 0
+    assert "restart" in capsys.readouterr().out.lower()
+    assert phone_cli.main(["go"]) == 0                                       # already on: nothing to restart
+    assert "restart" not in capsys.readouterr().out.lower()
+
+
+def test_phone_help_has_no_em_dash(capsys):
+    from leel.voice import phone_cli
+    assert phone_cli.main(["help"]) == 0
+    assert "\u2014" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("ext,codec,rate", [("webm", "libopus", 48000), ("mp4", "aac", 44100)])
+def test_voice_notes_decode_with_the_installed_audio_library(tmp_path, ext, codec, rate):
+    """Android records webm, the iPhone mp4. Uses the real library, whose newer
+    releases broke the decoder this used to borrow."""
+    av = pytest.importorskip("av")
+    np = pytest.importorskip("numpy")
+    from leel.voice.phone_audio import decode
+    path = str(tmp_path / f"note.{ext}")
+    x = (0.5 * np.sin(2 * np.pi * 440 * np.arange(rate) / rate) * 32767).astype("int16")
+    with av.open(path, "w") as out:
+        st = out.add_stream(codec, rate=rate)
+        for i in range(0, rate - 960, 960):
+            f = av.AudioFrame.from_ndarray(x[i:i + 960].reshape(1, -1), format="s16", layout="mono")
+            f.sample_rate, f.pts = rate, i
+            for p in st.encode(f):
+                out.mux(p)
+        for p in st.encode(None):
+            out.mux(p)
+    got = decode(path, 16000)
+    assert abs(len(got) - 16000) < 1600
+    freq = np.fft.rfft(got[2000:14000])
+    assert abs(int(np.abs(freq).argmax()) * 16000 / 12000 - 440) < 5

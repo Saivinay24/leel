@@ -10,21 +10,6 @@
 # Re-running it is the upgrade: `git pull && ./install.sh`, or the curl line
 # again. It never needs sudo and never writes outside your home directory.
 #
-# Options (after `sh -s --` when piped):
-#   --voice-models      also download the speech models now (~365 MB)
-#   --no-voice-models   skip them (fetch later with: leel models --fetch)
-#   --with-hands        also install Cua Driver, the clone's own cursor
-#   --no-claude         do not touch Claude Code at all
-#   -h, --help          this text
-#
-# Environment overrides (for forks and testing):
-#   LEEL_SRC         what pip installs: a local checkout, a tarball, or a URL
-#                    (default: this checkout when run from one, else the repo)
-#   LEEL_PLUGIN_SRC  the Claude Code marketplace source: a path or owner/repo
-#   LEEL_PREFIX      where the venv goes (default ~/Library/Application Support/Leel)
-#   LEEL_APP_TO      where Leel.app goes (default ~/Applications)
-#   LEEL_VOICE_MODELS=yes|no   same as the two flags above
-#
 # WHY A SCRIPT AND NOT A .DMG
 # macOS quarantines anything a browser downloads, and Gatekeeper refuses a
 # quarantined app that is not notarised (a paid Apple Developer ID). Neither
@@ -61,16 +46,40 @@ warn() { printf '  %s!%s %s\n' "$Y" "$Z" "$*"; }
 die()  { printf '\n  %s✗ %s%s\n\n' "$R" "$*" "$Z" >&2; exit 1; }
 
 # ---- options ----------------------------------------------------------------
+# A piped script has no file to read back for --help.
+usage() {
+  cat <<'HELP'
+Leel installer. Run ./install.sh from a checkout or pipe the installer to sh.
+
+Options (after `sh -s --` when piped):
+  --voice-models      also download the speech models now (~365 MB)
+  --no-voice-models   skip them (fetch later with: leel models --fetch)
+  --no-hands          skip Cua Driver, the part that controls Mac apps
+  --no-claude         do not touch Claude Code at all
+  -h, --help          this text
+
+Environment overrides (for forks and testing):
+  LEEL_SRC         what pip installs: a local checkout, a tarball, or a URL
+                   (default: this checkout when run from one, else the repo)
+  LEEL_PLUGIN_SRC  the Claude Code marketplace source: a path or owner/repo
+  LEEL_PREFIX      where the venv goes (default ~/Library/Application Support/Leel)
+  LEEL_APP_TO      where Leel.app goes (default ~/Applications)
+  LEEL_VOICE_MODELS=yes|no   same as the two flags above
+
+HELP
+}
+
 MODELS="${LEEL_VOICE_MODELS:-ask}"
-HANDS=0
+HANDS=1
 CLAUDE=1
 for arg in "$@"; do
   case "$arg" in
     --voice-models)    MODELS=yes ;;
     --no-voice-models) MODELS=no ;;
     --with-hands)      HANDS=1 ;;
+    --no-hands)        HANDS=0 ;;
     --no-claude)       CLAUDE=0 ;;
-    -h|--help)         sed -n '2,25p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)         usage; exit 0 ;;
     *) die "unknown option: $arg (try --help)" ;;
   esac
 done
@@ -188,6 +197,7 @@ fi
 "$VENV/bin/python" -m pip install --quiet --upgrade "$SPEC" \
   || die "could not install from:
       $SRC
+    Check your internet connection. Even a local install needs packages.
     If that address is wrong, set LEEL_SRC and run this again."
 
 # pip exiting 0 is not the same as the window existing: some pip versions drop
@@ -204,7 +214,7 @@ if [ -n "$MISSING" ]; then
 fi
 "$VENV/bin/python" -c "import webview" 2>/dev/null \
   || die "pywebview would not install, so the app has no window to open.
-    The dashboard still works in a browser:  $VENV/bin/leel voice"
+    For the browser address, run:  \"$VENV/bin/leel\" voice --browser"
 
 # AND REPLACE LEEL'S OWN FILES, UNCONDITIONALLY. The version string does not
 # change between commits, and pip treats "0.1.0 is already installed" as done,
@@ -242,18 +252,15 @@ PYCHECK
 }
 if [ "$MODELS" = yes ] || [ "$HANDS" = 1 ]; then
   if ! cert_ok; then
-    for c in /Applications/Python*/Install\ Certificates.command; do
-      [ -f "$c" ] || continue
-      sh "$c" >/dev/null 2>&1 || true
-      break
-    done
-    cert_ok && ok "certificates installed" \
-      || warn "downloads may fail; if they do: $VENV/bin/python -m pip install --upgrade certifi"
+    # The python.org repair script changes the shared Python installation.
+    warn "downloads may fail. Check your connection or update certificates:"
+    say "  \"$VENV/bin/python\" -m pip install --upgrade certifi"
   fi
 fi
 
-# ---- 5. the clone's own cursor, only when asked -----------------------------
-# Hands are off by default, so the driver is not installed by default either.
+# ---- 5. the driver that controls Mac apps -----------------------------------
+# Installed by default so control works out of the box. Installing it grants
+# nothing: Mac access still starts off, and macOS asks before it can see or click.
 # Cua Driver (github.com/trycua/cua, MIT) is a signed app installed with its own
 # verified installer, pinned, telemetry off, connected to nothing else.
 if [ "$HANDS" = 1 ]; then
@@ -300,7 +307,7 @@ if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
   ok "$APP_PATH"
 else
   APP_PATH=""
-  warn "could not build the app. \`$VENV/bin/leel voice\` still opens the window."
+  warn "could not build the app. Run \"$VENV/bin/leel\" voice to open the window."
 fi
 
 # ---- 8. `leel` on PATH --------------------------------------------------------
@@ -336,8 +343,14 @@ if [ "$CLAUDE" = 1 ] && command -v claude >/dev/null 2>&1; then
     ok "Claude Code plugin leel@leel (restart any open claude session)"
   fi
 elif [ "$CLAUDE" = 1 ]; then
-  warn "Claude Code is not on your PATH. Install it, then run this again"
-  say  "  (or inside Claude Code: /plugin marketplace add $PLUGIN_SRC, /plugin install leel@leel)"
+  if command -v opencode >/dev/null 2>&1 || command -v codex >/dev/null 2>&1 \
+     || command -v gemini >/dev/null 2>&1 || command -v cursor-agent >/dev/null 2>&1; then
+    say "  Claude Code is absent. Choose your agent when you open Leel."
+  else
+    warn "No coding agent found. Leel needs one to talk to."
+    say  "  Free, no account:  npm i -g opencode-ai     (Leel uses its free models)"
+    say  "  Or install Codex or Claude Code and sign in."
+  fi
 fi
 
 # ---- 10. the speech models, only with a yes ---------------------------------
@@ -390,23 +403,39 @@ if [ "$MODELS_OK" = 0 ]; then
   say ""
   say "${D}voice${Z}: no speech models yet. Typing works; to talk:  leel models --fetch"
 fi
-printf '\n  %sNext, three steps%s\n' "$B" "$Z"
-say "1. Learn from the coding sessions already on this Mac (asks you nothing):"
-say "     leel backfill --apply && leel consolidate"
-say "2. Answer the ten onboarding questions (about twenty minutes):"
-say "     leel onboard --template ~/leel-answers.md   then edit it, then:"
-say "     leel onboard ~/leel-answers.md --apply"
+printf '\n  %sNext%s\n' "$B" "$Z"
 if [ -n "$APP_PATH" ]; then
-  say "3. Open Leel: Cmd Space, type Leel (it is in $APP_DIR)."
+  say "Open Leel: Cmd Space, type Leel (it is in $APP_DIR)."
 else
-  say "3. Open the window:  leel voice"
+  say "Open the window:  leel voice"
 fi
+say "Choose Claude, Codex or Free on first run."
+if [ "$HANDS" = 1 ]; then
+  say "Under Mac access choose Ask first, and allow the two macOS switches it shows."
+  say "Then type a task, for example: Open Calculator and work out 12 times 7"
+  say "${D}Your model sees app names and the text in the window it works in.${Z}"
+else
+  say "Mac control was skipped. Run the installer again without --no-hands to add it."
+fi
+say ""
+say "${D}Optional memory import and interview from Terminal:${Z}"
+say "  leel backfill --apply && leel consolidate      # learn from past sessions"
+say "  leel onboard --template ~/leel-answers.md      # ten questions; edit it, then:"
+say "  leel onboard ~/leel-answers.md --apply"
 if [ "$PLUGIN_OK" = 1 ]; then
   say "   Every new claude session now loads your memory. /leel:status shows it."
 fi
+if command -v opencode >/dev/null 2>&1; then
+  say "${D}OpenCode${Z}: let its sessions read your memory too:  leel init opencode"
+fi
+if ! command -v cloudflared >/dev/null 2>&1; then
+  say "${D}phone${Z}: to use Leel from your phone, install the free tunnel:  brew install cloudflared"
+fi
 
 printf '\n  %sUpdate%s\n' "$D" "$Z"
-if [ "$MODE" = clone ]; then
+if [ -n "${LEEL_SRC:-}" ]; then
+  say "  Run this installer again with your LEEL_SRC setting."
+elif [ "$MODE" = clone ]; then
   say "  cd \"$HERE\" && git pull && ./install.sh"
 else
   say "  curl -fsSL https://raw.githubusercontent.com/$REPO_SLUG/main/install.sh | sh"
@@ -415,7 +444,11 @@ printf '\n  %sUninstall%s (the app, its environment and the plugin; your memory 
 if [ "$PLUGIN_OK" = 1 ]; then
   say "  claude plugin uninstall leel@leel; claude plugin marketplace remove leel"
 fi
-say "  rm -rf \"$PREFIX\" \"$APP_DIR/$APP_NAME.app\" \"$BIN_DIR/leel\" \"$HOME/Library/Logs/$APP_NAME.log\""
+# A custom prefix can be shared. Print only our files, quoted for pasting.
+show_remove() {
+  "$PY" -I -c 'import shlex, sys; print("    rm -rf --", shlex.join(sys.argv[1:]))' "$@"
+}
+show_remove "$VENV" "$PREFIX/install-receipt" "$APP_DIR/$APP_NAME.app" "$BIN_DIR/leel" "$HOME/Library/Logs/$APP_NAME.log"
 say "  and to delete your memory and voice settings too (cannot be undone):"
-say "  rm -rf \"$HOME/.leel\" \"$HOME/.leel-voice\""
+show_remove "$HOME/.leel" "$HOME/.leel-voice"
 printf '\n'

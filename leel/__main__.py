@@ -32,8 +32,10 @@ COMMANDS = {
     "models": "leel.voice.models_cli",
     "onboard": "leel.onboard",
     "phone": "leel.voice.phone_cli",
+    "drive": "leel.voice.drive",
     "hands": "leel.voice.hands",
     "recall": "leel.recall",
+    "relay": "leel.relay.cli",
     "remember": "leel.status:main_remember",
     "status": "leel.status",
     "tokens": "leel.tokens",
@@ -66,12 +68,15 @@ start here
   vault         which vault this machine uses, and how to point it elsewhere
 
 day to day
+  drive         inspect or act in one open Mac app (leel drive --help)
   do            hands: open apps, music, volume, mail drafts, look at the
                  screen and point at things on it (macOS; never sends)
   hands         the clone's own cursor: click, type, scroll in real apps in
                  the background, at a level you set (watch / ask / free)
   phone         talk to Leel from your phone: Telegram text and voice notes,
                  and a phone app with calls (leel phone setup)
+  relay         describe a program; a chat model writes it, it runs here in
+                 a sandbox, and errors go back until it works
   memory        turn the clone on or off. `off` is a plain agent: nothing
                  injected, nothing recorded
   status        the memory loop at a glance: last pass, pending, failures

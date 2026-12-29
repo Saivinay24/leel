@@ -172,7 +172,7 @@ def _quote(path: Path) -> str:
     m = re.search(r"^-\s+([a-z_]+)::\s*(.+?)\s*\(valid_from:.*?provenance:\s*"
                   r"\[\[([^\]]+)\]\]", text, re.M | re.I)
     if m:
-        return f"{m.group(2).strip()[:200]}  —  {m.group(3).strip()}"
+        return f"{m.group(2).strip()[:200]}  ·  {m.group(3).strip()}"
     m = re.search(r"^-\s+([a-z_]+)::\s*(.+)$", text, re.M | re.I)
     if m:
         return m.group(2).strip()[:220]

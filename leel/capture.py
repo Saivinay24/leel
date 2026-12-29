@@ -108,6 +108,19 @@ def write_session(vault: Path, transcript_path: str, project: str = "", session_
         return None
     sid = (session_id or Path(transcript_path).stem)[:8]
     date = session_date(transcript_path)
+    return write_turns(vault, turns, sid, date, project, transcript_path)
+
+
+def write_turns(vault: Path, turns: list[tuple[str, str]], sid: str, date: str,
+                project: str = "", source: str = "") -> Path | None:
+    """One session as a capture, whatever agent it came from.
+
+    Claude Code sessions arrive through write_session (its JSONL); OpenCode,
+    Codex and the rest through their adapter's read(), already as turns.
+    """
+    if not turns:
+        return None
+    transcript_path = source
     out = Path(vault) / "episodic" / "sessions" / f"{date}-{sid}.md"
     out.parent.mkdir(parents=True, exist_ok=True)
 

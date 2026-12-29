@@ -142,7 +142,7 @@ def tool_recall(args: dict, vault: Path) -> str:
     # and a tool call does not carry one. Dedup is therefore a Claude-Code-path
     # optimisation only. Passing a fabricated id here would be worse than
     # skipping it — it would suppress facts on their first delivery.
-    block = context_block(vault=vault, query=query, budget=TOOL_BUDGET)
+    block = context_block(vault=vault, query=query, budget=TOOL_BUDGET, asked=True)
     return block or ("Nothing in the vault clears the relevance bar for that. "
                      "Answer from general knowledge, and do not invent a "
                      "personal detail to fill the gap.")

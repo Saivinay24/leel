@@ -323,3 +323,19 @@ def test_hands_gate_without_a_token_file_is_refused(phone_cfg, monkeypatch):
         assert not ok and not dash.hands.pending
     finally:
         stop()
+
+
+def test_a_window_without_voice_does_not_say_starting_forever():
+    """--no-voice, a missing mic or a missing model: no voice loop ever sends a state."""
+    async def run():
+        dash = Dashboard(model="sonnet", permission_mode="acceptEdits")
+        sent = []
+
+        class Page:
+            async def send_json(self, message):
+                sent.append(message)
+
+        assert dash.voice is None
+        await dash._snapshot(Page())
+        return [m["v"] for m in sent if m["t"] == "state"]
+    assert asyncio.run(run()) == ["idle"]

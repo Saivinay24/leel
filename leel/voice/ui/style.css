@@ -2034,3 +2034,213 @@ body.muted .orb-state::after {
 .hands-ask-btns button.yes { background: var(--s-speak); border-color: var(--s-speak); color: var(--void); }
 .hands-ask-btns button:hover { filter: brightness(1.15); }
 .hands-ask-hint { margin-top: 6px; font-size: 10px; color: var(--faint); letter-spacing: 0.1em; text-align: center; }
+
+/* ---- first-run session picker ------------------------------------------ */
+.pick { margin: 8px 0 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.pick[hidden] { display: none; }
+.pick-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--mute); }
+.pick-bulk { display: flex; gap: 8px; }
+.pick-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.pick-proj { border-bottom: 1px solid var(--line); }
+.pick-proj:last-child { border-bottom: 0; }
+.pick-proj > details > summary { display: flex; align-items: center; gap: 8px; padding: 6px 8px; cursor: pointer; font-size: 12px; color: var(--mute); list-style: none; }
+.pick-proj > details > summary::-webkit-details-marker { display: none; }
+.pick-proj .p-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-proj .p-path { color: var(--faint); font-family: var(--mono); font-size: 10px; }
+.pick-proj .p-n { color: var(--faint); font-family: var(--mono); font-size: 10px; }
+.pick-proj.noise .p-name { color: var(--faint); }
+.pick-sess { list-style: none; margin: 0; padding: 0 8px 6px 30px; }
+.pick-sess li { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; font-size: 11px; color: var(--faint); }
+.pick-sess li label { display: flex; gap: 6px; flex: 1; min-width: 0; cursor: pointer; }
+.pick-sess .s-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-sess .s-d { font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+.pick-sess .s-in { font-family: var(--mono); font-size: 10px; color: var(--s-speak); }
+.pick input[type=checkbox] { accent-color: var(--bone); margin: 0; }
+
+/* ---- simple view --------------------------------------------------------
+   One folder, one terminal, the voice beside it. Everything else is in the
+   menu ("Show everything" brings the full layout back). */
+.here-bar { display: none; }
+body.simple .here-bar {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  border-bottom: 1px solid var(--line); background: var(--surface);
+}
+.hb-menu { position: relative; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; color: var(--mute); border-radius: 6px; }
+.hb-menu:hover { background: var(--raised); color: var(--bone); }
+.hb-menu .menu-flag { position: absolute; top: 4px; right: 4px; }
+.hb-where { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.hb-name { font-size: 14px; color: var(--bone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-path { font-family: var(--mono); font-size: 11px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.hb-btn { font-size: 12px; padding: 5px 12px; white-space: nowrap; }
+
+body.simple #rail-left,
+body.simple #rail-panes,
+body.simple #btn-feel,
+body.simple #feel-box,
+body.simple .prompt-mode .pm-opt { display: none !important; }
+body.simple #app { grid-template-columns: minmax(0, 1fr) var(--voice-w); }
+/* centre: the folder bar, then the one terminal (rail-panes is hidden) */
+body.simple #centre { grid-template-rows: auto minmax(0, 1fr); }
+body.simple #panes { --cols: 1 !important; }
+body.simple #panes .pane:not(.solo) { display: none !important; }
+body.simple #panes .pane.solo { grid-column: 1 / -1; grid-row: 1 / -1; }
+
+
+.chooser {
+  position: absolute; inset: 52px 0 0 0; z-index: 5; overflow-y: auto;
+  padding: 28px max(16px, calc(50% - 300px)); background: var(--void);
+}
+.chooser[hidden] { display: none; }
+.ch-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.ch-title { font-family: var(--prose); font-size: 20px; color: var(--bone); }
+.ch-new {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; margin-bottom: 14px;
+  border: 1px dashed var(--line-lit); border-radius: 8px; color: var(--mute); font-size: 13px; text-align: left;
+}
+.ch-new:hover { border-color: var(--bone); color: var(--bone); }
+.ch-plus { font-size: 18px; line-height: 1; }
+.ch-list { list-style: none; margin: 0; padding: 0; }
+.ch-list li { border-bottom: 1px solid var(--line); }
+.ch-list li:last-child { border-bottom: 0; }
+.ch-row { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 11px 4px; text-align: left; }
+.ch-row:hover .ch-t { color: var(--bone); }
+.ch-t { flex: 1; min-width: 0; font-size: 13px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-b { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.ch-a { font-family: var(--mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
+.ag-tag {
+  font-family: var(--mono); font-size: 10px; color: var(--faint);
+  border: 1px solid var(--line, rgba(127,127,127,.3)); border-radius: 4px;
+  padding: 0 4px; margin-right: 6px; flex: none;
+}
+.ch-live { font-family: var(--mono); font-size: 10px; color: var(--s-speak); }
+.ch-list .none, .ch-list .loading { padding: 12px 4px; font-size: 12px; color: var(--faint); }
+#centre { position: relative; }
+
+/* ---- clickable answers to a terminal's numbered menu --------------------- */
+.pane-choices { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--surface); }
+.pane-choices[hidden] { display: none; }
+.choice { display: flex; align-items: baseline; gap: 8px; max-width: 100%; padding: 7px 12px; border: 1px solid var(--line-lit); border-radius: 6px; color: var(--mute); font-size: 12px; text-align: left; }
+.choice:hover { border-color: var(--bone); color: var(--bone); }
+.choice.on { border-color: var(--bone); }
+.choice-n { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.choice-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- onboarding: the voice, chosen up front ------------------------------ */
+.ob-voice { display: grid; gap: 10px; margin: 10px 0 12px; }
+.ob-sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ob-size { display: grid; gap: 4px; padding: 8px 9px; text-align: left; border: 1px solid var(--line); border-radius: 6px; color: var(--mute); }
+.ob-size:hover { border-color: var(--line-lit); color: var(--bone); }
+.ob-size[aria-checked="true"] { border-color: var(--bone); color: var(--bone); }
+.ob-size-top { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; }
+.ob-size-top span { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.ob-size-note { font-size: 11px; line-height: 1.35; color: var(--faint); }
+.ob-row { display: flex; align-items: center; gap: 10px; }
+.ob-lab { width: 44px; flex: none; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.ob-row select { flex: 1; min-width: 0; }
+.ob-row input[type="range"] { flex: 1; min-width: 0; }
+.ob-speed-val { width: 42px; font-family: var(--mono); font-size: 11px; color: var(--mute); }
+.ob-voice.no-kokoro .ob-k { display: none; }
+
+/* ---- phone link */
+.ph-acts { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+.ph-qr { display: flex; justify-content: center; padding: 8px 0; }
+.ph-qr svg, .ph-qr img { width: 220px; height: 220px; image-rendering: pixelated; }
+.ph-h { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); font-weight: 400; margin: 18px 0 6px; }
+.ph-devs { list-style: none; margin: 0; padding: 0; }
+.ph-devs li { display: flex; gap: 10px; align-items: center; padding: 4px 0; }
+.ph-devs .ph-st { color: var(--faint); font-size: 11px; margin-left: auto; }
+.ph-ask {
+  position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 60;
+  background: var(--void, #08090b); border: 1px solid var(--bone, #ecd79b);
+  padding: 12px 16px; border-radius: 4px; max-width: min(440px, calc(100vw - 32px));
+  box-shadow: 0 10px 40px rgba(0,0,0,.6);
+}
+.ph-ask p { margin: 0 0 4px; }
+.ph-qr[hidden] { display: none; }
+
+/* First run and Drive share the voice rail even in simple view. */
+.drive-controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.drive-controls button {
+  flex: auto; padding: 6px; min-height: 32px; border: 1px solid var(--line-lit);
+  border-radius: 5px; font-size: 12px; color: var(--mute);
+}
+#drive-task, #drive-stop { background: var(--bone); color: var(--void); }
+#drive-stop { background: var(--s-block); }
+#power { width: min(510px, 94vw); padding: clamp(16px, 4vw, 28px); border-radius: 12px; }
+#power h2 { font: 26px/1.2 var(--prose); text-transform: none; letter-spacing: normal; }
+#power p, #power label, #power summary { color: var(--mute); line-height: 1.5; font-size: 14px; }
+#power p { margin: 12px 0; }
+#power fieldset { border: 0; display: grid; gap: 8px; }
+#power legend { font-size: 12px; color: var(--faint); margin-bottom: 6px; }
+#power label { display: flex; gap: 10px; align-items: start; border: 1px solid var(--line-lit); border-radius: 6px; padding: 10px; cursor: pointer; }
+#power label:has(input:checked) { border-color: var(--bone); background: var(--raised); }
+#power input { margin-top: 3px; accent-color: var(--bone); width: 16px; height: 16px; flex: none; }
+#power small { display: block; color: var(--bone); font-size: 13px; }
+#power details { margin-top: 14px; }
+#power summary { cursor: pointer; }
+#power menu { flex-wrap: wrap; }
+#power button { min-height: 38px; }
+#power button:disabled { color: var(--faint); background: var(--surface); opacity: 1; }
+#power :focus-visible, .drive-controls button:focus-visible, .hands button:focus-visible {
+  outline: 2px solid var(--bone); outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Keep the same composer and conversation when changing workspaces. */
+body.first-run #app { visibility: hidden; }
+body.first-run #power::backdrop { background: var(--void); }
+body.driving #app { display: flex; justify-content: center; }
+body.driving #rail-left, body.driving #centre, body.driving .target,
+body.driving .pm-opt, body.driving .feel-box, body:not(.driving) #drive-start,
+body:not(.driving) #drive-images { display: none; }
+body.driving #rail-voice {
+  width: min(720px, 100%); border: 0; padding: clamp(16px, 4vw, 42px);
+  overflow-y: auto; gap: 12px; background: var(--void);
+}
+body.driving #orb { height: clamp(58px, 15vh, 140px); }
+body.driving .chat { min-height: 85px; }
+body.driving .c-text, body.driving .chat-empty { font-size: 15px; }
+body.driving .hands-seg button { min-height: 36px; font-size: 12px; letter-spacing: normal; text-transform: none; }
+body.driving .hands-head, body.driving .chat-empty { color: var(--mute); }
+body.driving #prompt-form { width: 100%; padding: 14px; border-radius: 10px; border-color: var(--line-lit); }
+body.driving #prompt-input { font: 17px/1.5 var(--prose); }
+body.driving #prompt-input::placeholder { color: var(--mute); }
+body.driving #prompt-form:focus-within { border-color: var(--bone); }
+.drive-nav, #drive-more { display: flex; flex-wrap: wrap; gap: 6px; }
+.drive-nav button, #drive-more button {
+  padding: 8px; font-size: 12px; border-radius: 6px; color: var(--mute); border: 1px solid var(--line-lit);
+}
+.drive-nav button[aria-pressed="true"] { background: var(--bone); color: var(--void); }
+body.driving .drive-nav button { padding: 10px 16px; font-size: 14px; }
+body.driving #drive-menu { margin-left: auto; }
+body.driving .drive-controls button { flex: initial; padding: 8px 12px; }
+#drive-start, #drive-images { font-size: 13px; color: var(--mute); }
+#drive-more { margin-top: 8px; }
+#drive-start button { min-height: 36px; }
+#drive-permission { width: min(480px, 94vw); padding: 24px; }
+#drive-permission p { margin: 18px 0; line-height: 1.6; color: var(--mute); white-space: pre-line; }
+#drive-permission menu { flex-wrap: wrap; }
+#power small { display: inline; margin-left: 6px; }
+#rail-voice button:focus-visible, #drive-permission button:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+#drive-more[hidden], #drive-images[hidden], #drive-stop[hidden], #drive-web[hidden], #power [hidden], #drive-permission [hidden] { display: none; }
+/* The question is the main thing in the window, so it is real text and not only a placeholder. */
+#drive-q { font: 22px/1.3 var(--prose); color: var(--bone); margin-top: 6px; }
+body:not(.driving) #drive-q { display: none; }
+#drive-more { align-items: center; }
+/* Shown only while the ChatGPT web route is on. Not a button: it reports, it does not act. */
+#drive-web {
+  align-self: center; padding: 6px 10px; border: 1px solid var(--s-block); border-radius: 5px;
+  font-size: 12px; color: var(--bone);
+}
+#power .power-what { display: block; }
+#power-web-warn b { color: var(--bone); }
+#web-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+#web-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#web-list small { opacity: .75; }
+#web-sites[hidden], #web-connect[hidden] { display: none; }
+@media (prefers-contrast: more) {
+  #power p, #power label, #power summary, #drive-permission p, #drive-start, #drive-images { color: var(--bone); }
+  #power label, .drive-controls button, .drive-nav button, #drive-more button { border-color: var(--bone); }
+}

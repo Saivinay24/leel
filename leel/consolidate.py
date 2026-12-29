@@ -140,7 +140,27 @@ def build_catalog(vault: Path) -> str:
 
 
 def extractor_cmd() -> list[str]:
-    return shlex.split(config_env("EXTRACTOR_CMD", DEFAULT_EXTRACTOR_CMD))
+    """LEEL_EXTRACTOR_CMD if set; otherwise whichever agent is installed.
+
+    `claude -p` when Claude Code is here, else a free agent (OpenCode on a
+    free model), so a machine with no paid subscription still distils memory.
+    """
+    explicit = config_env("EXTRACTOR_CMD", "")
+    if explicit:
+        return shlex.split(explicit)
+    from . import adapters
+    a = adapters.extractor()
+    return a.extract_argv() if a else shlex.split(DEFAULT_EXTRACTOR_CMD)
+
+
+def _extract_cwd(cmd: list[str]) -> str | None:
+    """Agents that file every run as a session (OpenCode) run in Leel's own
+    folder, so extraction calls never show up among your sessions."""
+    if cmd and Path(cmd[0]).name == "opencode":
+        from .adapters import EXTRACT_DIR
+        EXTRACT_DIR.mkdir(parents=True, exist_ok=True)
+        return str(EXTRACT_DIR)
+    return None
 
 
 def extractor_input_mode() -> str:
@@ -163,11 +183,12 @@ def call_extractor(cmd: list[str], prompt: str, timeout: int = EXTRACTOR_TIMEOUT
     from .hooks import mark_skip_hooks
     env = dict(os.environ)
     mark_skip_hooks(env)  # our own model call: hooks must not capture or inject it
+    cwd = _extract_cwd(cmd)
     if extractor_input_mode() == "argv":
         return subprocess.run(cmd + [prompt], capture_output=True, text=True,
-                              timeout=timeout, stdin=subprocess.DEVNULL, env=env)
+                              timeout=timeout, stdin=subprocess.DEVNULL, env=env, cwd=cwd)
     return subprocess.run(cmd, input=prompt, capture_output=True, text=True,
-                          timeout=timeout, env=env)
+                          timeout=timeout, env=env, cwd=cwd)
 
 
 def _env_int(name: str, default: int, floor: int) -> int:
@@ -263,7 +284,8 @@ def extract_reason(text: str, source_id: str, catalog: str) -> tuple[list[dict],
             return [], reason
         candidates += got
     for candidate in candidates:
-        candidate.setdefault("provenance", source_id)
+        # The capture we actually read owns the evidence link.
+        candidate["provenance"] = source_id
     return candidates, None
 
 

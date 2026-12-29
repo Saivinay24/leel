@@ -189,10 +189,14 @@ class Transcriber:
         self.model = None                 # faster-whisper, loaded on demand
         self._gpu = None
         self._gpu_off = False
+        # Loading the CPU model is what downloads it (faster-whisper fetches
+        # on first load), so on a machine whose transcriber is the GPU build
+        # it is not loaded up front: two copies of whisper was half of the
+        # gigabyte a first launch used to pull without asking.
         if not self._try_gpu():
-            self._cpu()
             from . import gpu
-            gpu.prefetch(model_size, on_done=self._try_gpu)
+            if not (gpu.available() and gpu._has("mlx_whisper")):
+                self._cpu()
 
     def _try_gpu(self) -> bool:
         if self._gpu is not None:
@@ -227,6 +231,8 @@ class Transcriber:
 
     def transcribe(self, audio: "np.ndarray") -> tuple[str, float]:
         t0 = time.time()
+        if self._gpu is None and not self._gpu_off:
+            self._try_gpu()                     # downloaded since we started
         if self._gpu is not None:
             try:
                 return self._gpu.transcribe(audio), time.time() - t0

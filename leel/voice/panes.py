@@ -228,16 +228,17 @@ class PaneManager:
         return self._spawn(cmd, cwd, "plain", title, session_id=sid, agent=agent)
 
     def open_resume(self, session_id: str, cwd: str | Path, title: str = "",
-                    model: str = "") -> Pane:
+                    model: str = "", agent: str = "claude") -> Pane:
         """Reopen a past conversation as a pane.
 
         cwd matters as much as the id: a session resumed from the wrong
         directory reads the wrong files, and its transcript lives under the
         original project either way.
         """
-        cmd = supervisor.resume_cmd(session_id, model=model)
+        agent = agent or "claude"
+        cmd = supervisor.resume_cmd(session_id, model=model, agent=agent)
         return self._spawn(cmd, cwd, "plain", title or "resumed",
-                           session_id=session_id)
+                           session_id=session_id, agent=agent)
 
     def open_shell(self, command: str, cwd: str | Path = LAUNCH_CWD,
                    title: str = "shell") -> Pane:
@@ -252,7 +253,7 @@ class PaneManager:
         failure, can still be read.
         """
         shell = os.environ.get("SHELL", "/bin/zsh")
-        script = f"{command}; echo; echo '[done — you can close this pane]'; exec {shell} -l"
+        script = f"{command}; echo; echo '[done: you can close this pane]'; exec {shell} -l"
         return self._spawn([shell, "-lc", script], cwd, "plain", title)
 
     def adopt(self, session: dict) -> Pane:

@@ -61,13 +61,9 @@ both, or every event fires twice.
 
 The measured score of `context_block()` by itself is 92.6% on questions phrased
 in the vault's vocabulary and 70.4% on the same questions paraphrased (48.1%
-before stem matching, `eval/RESULTS-2026-11-30.json`). That is an
-honest number and it is not the number that matters here, because nothing uses
-`context_block()` by itself. Downstream of the block is a language model reading
-it. Paraphrase bridging, synonym matching, multi-hop synthesis: that is what the
-model in the loop is for, and you are already paying for it. Sub-phase B of
-`PROGRESS.md` measures both, side by side, so the difference is a number rather
-than an argument.
+before stem matching, `eval/RESULTS-2026-11-30.json`). Those figures measure retrieval alone. In the earlier
+[agent comparison](../eval/REPORT-2026-07-28-AGENT.md), the model could
+not recover evidence that retrieval left out.
 
 So Leel's job stays narrow: ground, gate, store, retrieve, inject, fast
 enough to sit in a keystroke path. No embedding model, no index to keep warm, no
@@ -80,7 +76,7 @@ names, and the hook contract here is deliberately thin: JSON on stdin with a
 `hook_event_name`, text on stdout gets added to context. Anything that can run a
 shell command at conversation start, at message submit, and at conversation end
 can drive `python3 -m leel hook` with those three event names, or call the
-handlers below directly. Only the Claude Code installer ships today.
+handlers below directly. Leel installs these hooks for Claude Code. Codex and Gemini use MCP.
 
 ## Integration points, individually
 

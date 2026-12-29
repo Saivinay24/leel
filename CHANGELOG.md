@@ -7,6 +7,68 @@ This project has not tagged a release yet; all of it predates `v0.1.0`.
 
 ## Unreleased
 
+- Mac control is part of the default install. One line installs everything;
+  `--no-hands` skips Cua Driver. Mac access still starts off.
+- Drive across windows and apps: it follows a window a step opens, carries
+  what one app showed into the next, sends held-back shortcuts with the window
+  in front, and tells the model the picture's size for clicks by position.
+  Claude, Codex and Free each pass 14 of 14 on the fake Mac bench.
+- Web bridge: a message now waits for the site to finish its last answer and
+  is confirmed as sent. ChatGPT and Gemini each ran a whole task on 2026-12-30.
+  The extension reloads itself after an update.
+- First public benchmark for recall: the retrieval stage of LongMemEval S. An
+  evidence session is in the top five for 96.0% of 470 questions, with no
+  model call. A question put to memory directly now weights the word match
+  three times as much as recency and salience, which is what moved it from
+  90.9%. Limits are in `eval/REPORT-2026-12-30-LONGMEMEVAL.md`.
+- Recall injects fewer unrelated notes. A note other than the best match now
+  has to share two of the message's words, in vaults of 100 notes or more. On
+  the held-out real prompts, junk blocks fell from 32 to 27 of 91 with useful
+  ones unchanged. Two of the four pre-registered bars are still missed. See
+  `eval/REPORT-2026-12-30-REAL-PROMPTS.md`.
+- Drive takes a second look before it says done. After a task that changed
+  something, the model is asked whether the final screen shows the result. If
+  not, the task goes back with what is missing, twice at most.
+- The web bridge works with six chat sites, not only ChatGPT: Gemini,
+  DeepSeek, Copilot, Le Chat and Grok are added. `leel relay accounts` and the
+  setup screen show which ones Chrome is signed in to and open the rest for
+  you to sign in. `--via web` moves a task to the next site when one hits its
+  limit. Still opt-in, with the same warning about the sites' terms.
+- Fixed: ChatGPT's notice about temporary chats blocked the bridge from
+  typing. A notice that only wants reading is now closed. The send button is
+  found by the message box, so another form on the page cannot be pressed.
+- The bridge waits while a site shows its stop button, so a slow first word is
+  no longer read as "no answer".
+- Phone calls work without a direct path to the Mac, as on mobile data. The
+  call moves to the link the page already uses, rejoins after a short loss of
+  signal, and ends when you remove the phone or stop the link. Direct calls
+  now end then too. With the Cloudflare link this audio passes through
+  Cloudflare. Tested with a scripted phone, not yet on a real mobile network.
+- Drive Mac accepts plain requests, including opening or switching apps,
+  scrolling, selecting values and using menus. Leel checks the chosen
+  control again after approval. Claude and Codex optionally accept window
+  screenshots. Native Claude tools and direct Mac commands remain available.
+  See the [fake Mac benchmark and verification limits](docs/HANDS.md).
+- Drive tries each window of an app, front first, reads partial and
+  degraded views that still list controls, and says why an app cannot be
+  read: no window, minimised or on another desktop. A refused step, a
+  wrapped answer or a tool request no longer ends the task. Live results
+  with real models on a fake Mac are in [docs/HANDS.md](docs/HANDS.md).
+- After you approve opening an app, Drive waits for its window, brings the
+  app forward if it opened on another desktop, and reopens it the way the
+  Dock does when it has no window. It follows the app when a dialog closes.
+- The window no longer says "starting" forever when voice is off or cannot start.
+- Drive and direct Mac commands now read plain text in real windows, such
+  as a result or a message. Before, they saw only the controls.
+- First run asks what should power Leel. Free starts with OpenCode.
+  ChatGPT web is a separate opt-in. OpenAI's terms forbid automating the
+  site and your account could be suspended.
+
+- Relay: `leel relay "task"` gets code from a chat model, applies it to one folder, runs it in a macOS sandbox and sends errors back until it works. Sources: a free OpenCode model (default), Codex, or ChatGPT's website in the Chrome you are already signed in to, through a small extension limited to chatgpt.com (opt-in; `leel relay connect` once). `--check` decides when it is done; `leel relay undo` puts files back. 36 tests.
+- Phone: optional Desk button. `LEEL_DESK` (or `desk` in the dashboard config) names a folder with a `desk.py`; the phone shows what is due and records Done, Checked and Drop into that ledger. Off unless set. 9 tests.
+- Phone: a desk cannot take the phone app down. A `desk.py` that calls `sys.exit()` used to stop the whole app (SystemExit in a request handler ends the event loop); one that hung held a thread of the shared pool for good. It now runs on two threads of its own with a time limit (`LEEL_DESK_TIMEOUT`, default 8 s), an exit or a ledger of the wrong shape is an error on the desk routes only, an edit within the same second is picked up, and a relative desk path is taken from the home folder.
+- Phone: `leel phone go` passes the login link to `qrencode` on stdin instead of as an argument (arguments are visible to every user in `ps`), does not claim a QR code that was not drawn, leaves phone access as it was when the tunnel cannot be set up, and says to restart Leel when it had to turn phone access on. The desk button's tap target is 44 px.
+
 ### Renamed to Leel
 
 - **The product is now Leel** (formerly Mem). Package `leel`, command `leel`,

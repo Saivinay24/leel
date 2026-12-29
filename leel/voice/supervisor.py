@@ -195,13 +195,20 @@ def attach_cmd(session_id: str) -> list[str]:
     return ["claude", "attach", session_id]
 
 
-def resume_cmd(session_id: str, model: str = "") -> list[str]:
+def resume_cmd(session_id: str, model: str = "", agent: str = "claude") -> list[str]:
     """Reopen a past conversation, with its context intact.
 
     Deliberately not --fork-session: picking a session out of the menu means you
     want to carry on with that one, and forking would quietly leave the thread
     you were looking for untouched somewhere else.
     """
+    if agent and agent != "claude":
+        # Each agent resumes its own way (opencode --session, codex resume,
+        # gemini --resume). The model is left to the agent: names differ.
+        from .. import adapters
+        ad = adapters.get(agent)
+        if ad:
+            return ad.term_argv(resume=session_id)
     cmd = ["claude", "--resume", session_id]
     if model:
         cmd += ["--model", model]
@@ -223,10 +230,10 @@ def plain_pane_cmd(model: str = "", session_id: str = "",
     launch. They are started bare, which is exactly what running them by hand
     does.
     """
-    if agent == "codex":
-        return ["codex"]
-    if agent == "gemini":
-        return ["gemini"]
+    if agent != "claude":
+        from .. import adapters
+        a = adapters.get(agent)
+        return a.term_argv() if a else [agent]
     cmd = ["claude"]
     if session_id:
         cmd += ["--session-id", session_id]

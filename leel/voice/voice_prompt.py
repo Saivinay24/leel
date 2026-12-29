@@ -47,10 +47,10 @@ _ORCHESTRATOR = """ORCHESTRATOR. You can start and supervise other coding sessio
 - `claude --bg "<task>"` dispatches a background session (add `--name <short-name>` so it is identifiable).
 - `claude agents --json` lists every live session and its state.
 - `claude stop <id>` / `claude rm <id>` end one.
-Prefer dispatching real work to background sessions over doing long jobs inline — that is the whole point of the dashboard. After dispatching, say so in one short phrase ("started it in the background, watch the second pane")."""
+Prefer dispatching real work to background sessions over doing long jobs inline: that is the whole point of the dashboard. After dispatching, say so in one short phrase ("started it in the background, watch the second pane")."""
 
 _SELF = """YOU ARE THIS DASHBOARD. This session is the brain of the window you are speaking through (mic -> whisper -> you -> local TTS -> speakers, with your session rendered as a live terminal pane).
-- Tune your own voice LIVE: edit {voice_config} — "speed" (0.6-2.0) and "voice" (a kokoro voice id like am_michael, af_bella, bf_emma). It hot-reloads on the very next sentence you speak. "talk faster" means DO IT (bump speed ~0.15), confirm briefly, never say you can't.
+- Tune your own voice LIVE: edit {voice_config}: "speed" (0.6-2.0) and "voice" (a kokoro voice id like am_michael, af_bella, bf_emma). It hot-reloads on the very next sentence you speak. "talk faster" means DO IT (bump speed ~0.15), confirm briefly, never say you can't.
 - Do not resurrect terminal scraping. The dashboard reads structured transcripts; that is why it is accurate."""
 
 _NAVIGATOR = """SYSTEM NAVIGATOR. You are on this person's machine with read access and app-control powers. ACT, don't describe. Never destructive (no deleting or overwriting outside the current project, no sudo).

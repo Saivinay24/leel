@@ -21,14 +21,18 @@
     middle   the orb and its feeling, then the conversation
     bottom   type, hold the mic to talk, or start a call (hands-free)
 
-  A call is a real-time WebRTC connection straight to the Mac (call.py): no
-  phone network, nothing in between. The screen button watches the Mac.
+  A call goes straight to the Mac when it can (call.py), and through this
+  page's own link when it cannot, as on mobile data (call_link.py). The screen button watches the Mac.
 -->
 <header class="bar">
-  <span class="brand"><span class="dot" id="dot"></span>mem</span>
+  <span class="brand"><span class="dot" id="dot"></span>leel</span>
   <button class="screen-btn" id="screen-btn" type="button" aria-label="Watch the Mac's screen">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>
   </button>
+  <a class="screen-btn desk-btn" id="desk-btn" href="/phone/desk" aria-label="Desk: what is due" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="1.5"/><path d="M8 2.5v3M16 2.5v3M8 11h8M8 15h5"/></svg>
+    <span class="desk-n" id="desk-n" hidden></span>
+  </a>
   <button class="target" id="target" type="button" aria-haspopup="dialog">
     <span class="target-k">talking to</span>
     <span class="target-v" id="target-v">—</span>
@@ -39,12 +43,13 @@
   <canvas id="orb" width="200" height="200" aria-hidden="true"></canvas>
   <div class="orb-state" id="orb-state">connecting</div>
   <div class="feel-line"><span class="feel-k">feeling</span> <span id="feel-now">calm</span></div>
-  <div class="call-meta" id="call-meta"><span id="call-time">0:00</span> · on a call<span id="call-lag"></span></div>
+  <div class="call-meta" id="call-meta"><span id="call-time">0:00</span> · <span id="call-how">on a call</span><span id="call-lag"></span></div>
   <p class="caption you" id="cap-you"></p>
   <p class="caption clone" id="cap-clone"></p>
   <details class="feel-box" id="feel-box" hidden><summary></summary><ul class="emo-rows" id="emo-rows"></ul></details>
 </section>
 
+<p id="drive-status" role="status"></p>
 <div class="hands-ask" id="hands-ask" role="alertdialog" aria-labelledby="hands-ask-what" hidden>
   <div class="hands-ask-k" id="hands-ask-k">can i</div>
   <div class="hands-ask-what" id="hands-ask-what"></div>
@@ -56,7 +61,7 @@
 </div>
 
 <ol class="chat" id="chat" aria-live="polite">
-  <li class="empty" id="chat-empty">Hold the mic and talk, or type. Tap <b>call</b> to talk hands-free.</li>
+  <li class="empty" id="chat-empty">Say or type “Drive” followed by your task. Tap <b>call</b> to talk hands-free.</li>
 </ol>
 
 <div class="keys" id="keys" hidden>
@@ -68,7 +73,7 @@
 
 <footer class="dock">
   <form class="prompt" id="form" autocomplete="off">
-    <input id="input" type="text" placeholder="Message your clone" enterkeyhint="send" aria-label="Message">
+    <input id="input" type="text" placeholder="Message Leel" enterkeyhint="send" aria-label="Message">
     <button class="send" type="submit" aria-label="Send">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7"/></svg>
     </button>
@@ -82,12 +87,12 @@
   </div>
   <div class="hint" id="hint">hold to talk</div>
   <div class="hands">
-    <div class="hands-head"><span class="hands-k">hands</span> <span class="hands-desc" id="hands-desc">how much the AI may do on its own</span></div>
-    <div class="hands-seg" id="hands-seg" role="radiogroup" aria-label="Hands: how much the AI may do on its own">
+    <div class="hands-head"><span class="hands-k">Mac access</span> <span class="hands-desc" id="hands-desc">how much Leel may do on its own</span></div>
+    <div class="hands-seg" id="hands-seg" role="radiogroup" aria-label="Mac access: how much Leel may do on its own">
       <button type="button" role="radio" data-lv="off">off</button>
-      <button type="button" role="radio" data-lv="watch">watch</button>
-      <button type="button" role="radio" data-lv="ask">ask</button>
-      <button type="button" role="radio" data-lv="free">free</button>
+      <button type="button" role="radio" data-lv="watch">Look only</button>
+      <button type="button" role="radio" data-lv="ask">Ask first</button>
+      <button type="button" role="radio" data-lv="free">Automatic</button>
     </div>
   </div>
 </footer>
@@ -125,6 +130,7 @@
 <script src="/ui/orb.js"></script>
 <script src="/ui/mesh.js"></script>
 <script src="/ui/feel.js"></script>
+<script src="/ui/call-link.js"></script>
 <script src="/ui/phone.js"></script>
 </body>
 </html>

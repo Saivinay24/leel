@@ -11,8 +11,7 @@
                   loud, talk over it and it stops (call.py)
     screen        watch the Mac's screen, view-only
 
-  Your words are transcribed on the Mac, not by a cloud service; the only thing
-  that leaves your network is nothing, because the link is your own tailnet.
+  The Mac transcribes recordings. The connection uses Tailscale or a Cloudflare tunnel.
 */
 (function () {
   "use strict";
@@ -21,7 +20,8 @@
   const orb = new window.Orb($("orb"));
   const mesh = window.Mesh ? window.Mesh(orb, $("stage")) : null;
   const feel = window.Feel ? window.Feel(orb, mesh) : null;
-  const STATE_LABEL = { idle: "idle", starting: "starting", listening: "listening", hearing: "hearing you",
+  // Outside a call "listening" only means at rest: the microphone is closed.
+  const STATE_LABEL = { idle: "idle", starting: "starting", get listening() { return callOn ? "listening" : "ready"; }, hearing: "hearing you",
                         thinking: "thinking", working: "working", speaking: "speaking", blocked: "needs you" };
 
   let panes = [], sock = null, retry = 0, orbState = "idle", status = "";
@@ -57,7 +57,7 @@
 
   // ---- hands: the level, and "can I ...?" (answer by tap, or say yes / no)
   let handsAsk = null;
-  const HANDS_DESC = { off: "it cannot see or use your apps (turning on applies from the next voice session)", watch: "it can only look and point", ask: "it asks you before every action", free: "it acts on its own (risky things still ask)" };
+  const HANDS_DESC = { off: "Leel cannot read or use your apps", watch: "it can only look and point", ask: "it asks you before every action", free: "it acts on its own (risky things still ask)" };
   function paintLevel(lv) {
     document.querySelectorAll("#hands-seg button").forEach((b) =>
       b.setAttribute("aria-checked", String(b.dataset.lv === lv)));
@@ -112,6 +112,10 @@
       case "clone": chat("clone", m.v); break;
       case "feel.palette": if (feel) feel.palette(m.v, m.on); break;
       case "feel": if (feel) feel.set(m.v); break;
+      case "drive":
+        $("drive-status").textContent = m.v.active ? m.v.step : "";
+        if (m.v.active && m.v.step) note(m.v.step);
+        break;
       case "hands": paintHands(m.v); break;
       case "error": note(m.msg || "Something went wrong."); break;
       case "toast": if (m.v) note(m.v); break;
@@ -187,7 +191,18 @@
     if (b.dataset.view) { const p = blocked || panes.find((x) => x.voice); if (p) openTerm(p); return; }
     pressKeys(b.dataset.k, blocked ? blocked.id : "");
   });
-  $("stop").onclick = () => { pressKeys("esc"); note("interrupted"); };
+  function stopDrive() {
+    send({ t: "drive.stop" });
+  }
+  $("stop").onclick = () => {
+    if (!sock || sock.readyState !== 1) {
+      note("Could not send Stop. Reconnect to your Mac and try again.");
+      reconnectNow();
+      return;
+    }
+    if ($("drive-status").textContent) stopDrive();
+    else { pressKeys("esc"); note("Stop requested."); }
+  };
 
   // ---------------------------------------------------------------- live terminal
   let term = null, termSock = null, termPane = null;
@@ -241,14 +256,22 @@
     const opts = isAudio
       ? { method: "POST", body, headers: { "Content-Type": body.type || "application/octet-stream" } }
       : { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } };
+    const previous = $("chat").lastElementChild;
     let res;
     try {
       res = await fetch("/phone/ask" + (isAudio ? "?voice=1" : ""), opts);
     } catch (e) { note("Lost the Mac. Is Leel open there?"); return null; }
-    if (res.status === 401) { note("Logged out. Send /app to your Leel bot for a fresh link."); return null; }
+    if (res.status === 401) { note("Access ended. Pair again from Phone on your Mac."); return null; }
     let j = {};
     try { j = await res.json(); } catch (e) {}
     if (j.error && !j.answer) note(j.error);
+    // Local commands return directly. Agent turns can already be in the live feed.
+    if (j.answer) {
+      const nodes = Array.from($("chat").children);
+      const recent = nodes.slice(nodes.indexOf(previous) + 1);
+      if (!recent.some(n => n.className === "you")) chat("you", j.heard || body.text);
+      if (!recent.some(n => n.className === "clone")) chat("clone", j.answer);
+    }
     return j;
   }
   function play(url) {
@@ -277,15 +300,11 @@
     }
     return "";
   }
-  let stream = null;
   async function mic() {
-    if (stream) return stream;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      note("This browser will not give the page a microphone. It needs the https link from your bot.");
       throw new Error("no mic");
     }
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    return stream;
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   }
   function recorder(s) {
     const mime = pickMime();
@@ -310,21 +329,39 @@
   }
 
   // hold to talk
-  let rec = null;
+  let rec = null, hold = null;
   async function down(e) {
     e.preventDefault();
-    if (busy || callOn) return;
-    try { rec = recorder(await mic()); } catch (err) { return; }
-    rec.start();
+    if (busy || callOn || hold) return;
+    const press = hold = {};
+    let stream;
+    try {
+      stream = await mic();
+      if (hold !== press || callOn) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
+      rec = recorder(stream);
+      rec.start();
+    } catch (err) {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (hold === press) {
+        hold = rec = null;
+        note("Could not record. Open the HTTPS link and allow microphone access.");
+      }
+      return;
+    }
     $("mic").classList.add("on");
     $("hint").textContent = "listening";
     player.pause();
   }
   async function up() {
+    hold = null;
     if (!rec) return;
     const r = rec; rec = null;
     $("mic").classList.remove("on");
     r.stop();
+    r.stream.getTracks().forEach(t => t.stop());
     sendRecording(await r.done);
   }
   $("mic").addEventListener("pointerdown", down);
@@ -333,12 +370,15 @@
   $("mic").addEventListener("pointerleave", up);
 
   // ---------------------------------------------------------------- call
-  /* A real call: one WebRTC connection straight to the Mac (call.py). Your
-     voice streams there live, the clone's voice streams back. The phone's own
-     echo cancellation keeps it from hearing itself, so you can talk over it
-     and it stops, the way a person would. No phone network, no server in the
-     middle: over Tailscale it is your devices and nothing else. */
+  /* A real call. First choice is one WebRTC connection straight to the Mac
+     (call.py): your voice streams there live, the clone's voice streams back.
+     When there is no direct path, as on mobile data, the same call goes
+     through the link this page came from (call-link.js). The phone's own echo
+     cancellation keeps it from hearing itself, so you can talk over it and it
+     stops, the way a person would. */
+  const DIRECT_MS = 3000;       // after the Mac answers; the same Wi-Fi needs far less
   let callOn = false, pc = null, dc = null, callStream = null, wake = null, tick = 0, callStart = 0;
+  let callCtx = null, link = null;
 
   function gathered(conn, ms) {
     // The Mac does not trickle candidates, so send the offer complete.
@@ -363,45 +403,105 @@
       case "clone": $("cap-clone").textContent = m.v; break;
       case "note": $("cap-clone").textContent = m.v; break;
       case "ready": $("cap-clone").textContent = "Go ahead, I'm listening."; break;
+      case "drive":
+        $("drive-status").textContent = m.v.active ? m.v.step : "";
+        if (m.v.active && m.v.step) note(m.v.step);
+        break;
       case "hands": paintHands(m.v); break;
+      case "ended": endCall("The call ended."); break;
       case "timing": if (m.v && m.v.total != null) $("call-lag").textContent = ` · replied in ${(m.v.total / 1000).toFixed(1)}s`; break;
     }
   }
-  function callSend(m) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); }
+  function callSend(m) { if (link) link.send(m); else if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); }
+
+  function dropDirect() {
+    if (dc) { dc.onmessage = null; try { dc.close(); } catch (e) {} dc = null; }
+    if (pc) { const p = pc; pc = null; p.onconnectionstatechange = null; try { p.close(); } catch (e) {} }
+    $("remote").srcObject = null;
+  }
+
+  // True once the two devices are talking directly, false if they cannot.
+  async function callDirect() {
+    if (!window.RTCPeerConnection) return false;
+    const remote = $("remote");
+    const conn = pc = new RTCPeerConnection({ iceServers: [] });
+    let settle, up = false, lost = 0;
+    const result = new Promise((r) => { settle = r; });
+    callStream.getTracks().forEach((t) => conn.addTrack(t, callStream));
+    dc = conn.createDataChannel("mem");
+    dc.onmessage = (e) => { try { callMsg(JSON.parse(e.data)); } catch (err) {} };
+    conn.ontrack = (e) => { remote.srcObject = e.streams[0] || new MediaStream([e.track]); remote.play().catch(() => {}); };
+    conn.onconnectionstatechange = () => {
+      const st = conn.connectionState;
+      clearTimeout(lost);
+      if (st === "connected") { up = true; settle(true); return; }
+      if (!up) { if (st === "failed" || st === "closed") settle(false); return; }
+      // It was up and the network changed, like walking out of Wi-Fi: carry on
+      // through the link. A short dip gets a moment to recover first.
+      if (st === "failed" || st === "closed") callLink();
+      else if (st === "disconnected") lost = setTimeout(callLink, 2000);
+    };
+    await conn.setLocalDescription(await conn.createOffer());
+    await gathered(conn, 2500);
+    const stop = new AbortController();
+    const late = setTimeout(() => stop.abort(), 8000);
+    let r, j;
+    try {
+      r = await fetch("/phone/call", { method: "POST", headers: { "Content-Type": "application/json" }, signal: stop.signal,
+        body: JSON.stringify({ sdp: conn.localDescription.sdp, type: conn.localDescription.type }) });
+      j = await r.json().catch(() => ({}));
+    } catch (e) { return false; } finally { clearTimeout(late); }
+    if (r.status === 401 || r.status === 403) throw new Error("Access ended. Pair again from Phone on your Mac.");
+    if (!r.ok || pc !== conn) return false;
+    await conn.setRemoteDescription(j);
+    setTimeout(() => settle(false), DIRECT_MS);
+    return result;
+  }
+
+  function callLink() {
+    if (!callOn || link) return;
+    dropDirect();
+    orb.setLevel(0);
+    $("cap-clone").textContent = "No direct path from here. Connecting through your phone link…";
+    link = new window.CallLink(callCtx, callStream, {
+      message: callMsg,
+      lost: () => { status = "reconnecting"; paintState(); },
+      up: (again) => {
+        status = ""; paintState();
+        $("call-how").textContent = "through your phone link";
+        callSend({ t: "mute", on: $("c-mute").getAttribute("aria-pressed") === "true" });
+        if (!again) $("cap-clone").textContent = "Connected through your phone link.";
+      },
+      end: endCall,
+    });
+  }
 
   async function startCall() {
     if (callOn) return;
-    if (!window.RTCPeerConnection || !navigator.mediaDevices) {
-      note("This browser cannot make calls. Open the https link from your bot in Safari.");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      note("This browser cannot make calls. Open the https link from your Mac in Safari or Chrome.");
       return;
     }
-    const remote = $("remote");
-    remote.play().catch(() => {});          // spend the tap: iOS needs a gesture for sound
+    // Spend the tap on both ways to make sound: iOS needs a gesture for each.
+    $("remote").play().catch(() => {});
+    callCtx = window.CallLink.context();
     callOn = true;
+    const mine = callStart = Date.now();
     document.body.classList.add("oncall");
     $("cap-you").textContent = ""; $("cap-clone").textContent = "Calling your Mac…";
+    $("call-how").textContent = "on a call"; $("call-lag").textContent = "";
     try {
-      callStream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      pc = new RTCPeerConnection({ iceServers: [] });
-      callStream.getTracks().forEach((t) => pc.addTrack(t, callStream));
-      dc = pc.createDataChannel("mem");
-      dc.onmessage = (e) => { try { callMsg(JSON.parse(e.data)); } catch (err) {} };
-      pc.ontrack = (e) => { remote.srcObject = e.streams[0] || new MediaStream([e.track]); remote.play().catch(() => {}); };
-      pc.onconnectionstatechange = () => {
-        const st = pc && pc.connectionState;
-        if (st === "connected") { callStart = Date.now(); $("cap-clone").textContent = "Connected."; }
-        if (st === "failed" || st === "disconnected" || st === "closed") endCall(st === "closed" ? "" : "The call dropped.");
-      };
-      await pc.setLocalDescription(await pc.createOffer());
-      await gathered(pc, 2500);
-      const r = await fetch("/phone/call", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sdp: pc.localDescription.sdp, type: pc.localDescription.type }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(r.status === 401 ? "Logged out. Send /app to your Leel bot for a fresh link." : (j.error || `The Mac said ${r.status}.`));
-      await pc.setRemoteDescription(j);
+      if (!callOn || callStart !== mine) { stream.getTracks().forEach((t) => t.stop()); return; }
+      callStream = stream;
+      const direct = await callDirect();
+      if (!callOn || callStart !== mine) return;      // hung up while it was ringing
+      if (direct) $("cap-clone").textContent = "Connected.";
+      else callLink();
     } catch (e) {
-      endCall(e && e.name === "NotAllowedError" ? "Leel needs the microphone for a call. Allow it in Safari's settings for this site."
+      if (!callOn || callStart !== mine) return;
+      endCall(e && e.name === "NotAllowedError" ? "Leel needs the microphone for a call. Allow it in your browser's settings for this site."
                                                  : (e && e.message) || "Could not reach the Mac.");
       return;
     }
@@ -417,11 +517,11 @@
     callOn = false;
     callSend({ t: "hangup" });
     clearInterval(tick);
-    if (dc) { try { dc.close(); } catch (e) {} dc = null; }
-    if (pc) { const p = pc; pc = null; try { p.close(); } catch (e) {} }
+    dropDirect();
+    if (link) { link.close(); link = null; }
+    if (callCtx) { callCtx.close().catch(() => {}); callCtx = null; }
     if (callStream) { callStream.getTracks().forEach((t) => t.stop()); callStream = null; }
     if (wake) { wake.release().catch(() => {}); wake = null; }
-    $("remote").srcObject = null;
     $("c-mute").setAttribute("aria-pressed", "false");
     document.body.classList.remove("oncall");
     orb.setLevel(0);
@@ -430,7 +530,8 @@
   }
   $("call").onclick = startCall;
   $("c-end").onclick = () => endCall("");
-  $("c-stop").onclick = () => { callSend({ t: "stop" }); $("cap-clone").textContent = "Stopped."; };
+  window.addEventListener("pagehide", () => endCall(""));
+  $("c-stop").onclick = () => { stopDrive(); callSend({ t: "stop" }); $("cap-clone").textContent = "Stopped."; };
   $("c-mute").onclick = () => {
     const on = $("c-mute").getAttribute("aria-pressed") !== "true";
     $("c-mute").setAttribute("aria-pressed", String(on));
@@ -457,7 +558,7 @@
         $("screen-msg").textContent = "";
       } else {
         const j = await r.json().catch(() => ({}));
-        $("screen-msg").textContent = j.error || (r.status === 401 ? "Logged out. Send /app to your bot." : `The Mac said ${r.status}.`);
+        $("screen-msg").textContent = j.error || (r.status === 401 ? "Pair again on your Mac." : `The Mac said ${r.status}.`);
       }
     } catch (e) {
       $("screen-msg").textContent = "Lost the Mac. Is Leel open there?";
@@ -472,6 +573,20 @@
     shotTimer = setInterval(shot, 500);
   }
   $("screen-btn").onclick = openScreen;
+
+  // The desk button appears only when a desk is set; the badge counts what is pressing.
+  function deskState() {
+    if (document.hidden) return;
+    fetch("/phone/desk/state").then(r => r.ok ? r.json() : { on: false }).then(d => {
+      $("desk-btn").hidden = !d.on;
+      const n = d.on ? (d.soon || 0) + (d.unknown || 0) : 0;
+      $("desk-n").textContent = n;
+      $("desk-n").hidden = !n;
+    }).catch(() => {});
+  }
+  deskState();
+  setInterval(deskState, 20000);
+  document.addEventListener("visibilitychange", deskState);
   $("screen-close").onclick = () => $("screen-dlg").close();
   $("screen-dlg").addEventListener("close", () => { clearInterval(shotTimer); });
   $("screen-wrap").addEventListener("dblclick", () => $("screen-wrap").classList.toggle("zoom"));

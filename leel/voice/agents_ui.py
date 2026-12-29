@@ -44,6 +44,13 @@ AGENTS = {
     "gemini": {"bin": "gemini", "label": "Gemini CLI",
                "rules": "GEMINI.md", "install": "npm i -g @google/gemini-cli",
                "installCmd": "npm i -g @google/gemini-cli"},
+    # Free models with no account: the agent for people with no subscription.
+    "opencode": {"bin": "opencode", "label": "OpenCode (free models)",
+                 "rules": "AGENTS.md", "install": "npm i -g opencode-ai",
+                 "installCmd": "npm i -g opencode-ai"},
+    "cursor": {"bin": "cursor-agent", "label": "Cursor CLI",
+               "rules": "AGENTS.md", "install": "https://cursor.com/cli",
+               "installCmd": ""},
 }
 
 # Global rules live beside each agent's own config.
@@ -51,6 +58,7 @@ GLOBAL_RULES = {
     "claude": CLAUDE_HOME / "CLAUDE.md",
     "codex": codex_home() / "AGENTS.md",
     "gemini": gemini_home() / "GEMINI.md",
+    "opencode": Path.home() / ".config" / "opencode" / "AGENTS.md",
 }
 
 VERSION_TIMEOUT = 4
@@ -140,3 +148,33 @@ def read_rules(path: str | Path, max_bytes: int = 100_000) -> dict:
 
 def snapshot(cwd: str | Path | None = None, probe_version: bool = True) -> dict:
     return {"agents": installed(probe_version), "rules": rules(cwd)}
+
+
+def voice_models():
+    """Explicit refresh only. Return model ids without exporting provider settings."""
+    import json
+    import re
+    import tempfile
+    from .settings import MODEL_ID
+
+    def clean(values):
+        return sorted({v for v in values if isinstance(v, str) and v and
+                       re.fullmatch(MODEL_ID, v)})[:1500]
+
+    options = {"codex": [], "opencode": []}
+    try:
+        cache = json.loads((codex_home() / "models_cache.json").read_text())
+        options["codex"] = clean(row.get("slug") for row in cache["models"]
+                                 if isinstance(row, dict) and row.get("visibility") != "hide")
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    if shutil.which("opencode"):
+        try:
+            with tempfile.TemporaryDirectory() as cwd:
+                p = subprocess.run(["opencode", "models"], stdin=subprocess.DEVNULL,
+                                   cwd=cwd, capture_output=True, text=True, timeout=8)
+            if not p.returncode:
+                options["opencode"] = clean(v.strip() for v in p.stdout.splitlines() if "/" in v)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    return options

@@ -109,7 +109,7 @@ def lint(text: str, name: str = "<stdin>", rules: list[str] | None = None,
             continue
         low = line.lower()
         if no_dashes and DASH_RE.search(line):
-            findings.append(f"{name}:{i}: em/en dash — rewrite as comma, colon "
+            findings.append(f"{name}:{i}: em/en dash: rewrite as comma, colon "
                             f"or full stop (your rule)")
         if no_emoji and EMOJI_RE.search(line):
             findings.append(f"{name}:{i}: emoji (your rule)")

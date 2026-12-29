@@ -29,7 +29,11 @@ MODELS = ("sonnet", "opus", "haiku", "fable")
 # Which coding agent a new terminal starts. Kept here rather than in the page
 # because it is a preference about the machine, not about the tab: pick Codex,
 # quit, come back, and a new terminal should still be Codex.
-AGENTS = ("claude", "codex", "gemini")
+AGENTS = ("claude", "opencode", "codex", "gemini", "cursor")
+# What the voice assistant itself runs on. "auto": Claude Code if installed,
+# else the first free agent (OpenCode), else whatever is here (adapters.py).
+MODEL_ID = r"(?:[a-zA-Z0-9][a-zA-Z0-9_./:+@-]{0,159})?"
+VOICE_AGENTS = ("auto",) + AGENTS
 PERMISSION_MODES = ("bypassPermissions", "acceptEdits", "plan", "default")
 WHISPER_SIZES = ("tiny", "base", "small", "medium")
 
@@ -43,8 +47,31 @@ VOICE_GROUPS = {
     "z": "Chinese",
 }
 
+# Every voice in the pinned voices-v1.0.bin, read out of it once.
+KNOWN_VOICES = (
+    "af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica", "af_kore",
+    "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky", "am_adam",
+    "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx",
+    "am_puck", "am_santa", "bf_alice", "bf_emma", "bf_isabella", "bf_lily",
+    "bm_daniel", "bm_fable", "bm_george", "bm_lewis", "ef_dora", "em_alex",
+    "em_santa", "ff_siwis", "hf_alpha", "hf_beta", "hm_omega", "hm_psi",
+    "if_sara", "im_nicola", "jf_alpha", "jf_gongitsune", "jf_nezumi",
+    "jf_tebukuro", "jm_kumo", "pf_dora", "pm_alex", "pm_santa", "zf_xiaobei",
+    "zf_xiaoni", "zf_xiaoxiao", "zf_xiaoyi", "zm_yunjian", "zm_yunxi",
+    "zm_yunxia", "zm_yunyang",
+)
+# The few worth hearing first, so onboarding is a choice of six, not 54.
+SUGGESTED_VOICES = ("af_heart", "af_bella", "am_michael", "bf_emma",
+                    "bm_george", "am_fenrir")
+
 DEFAULTS = {
     "agent": "claude",
+    "voiceAgent": "auto",
+    "driveWeb": False,
+    "webSites": ["chatgpt"],
+    "macTarget": "",
+    "codexVoiceModel": "",
+    "opencodeVoiceModel": "",
     "model": "sonnet",
     "permissionMode": "bypassPermissions",
     "whisper": "small",
@@ -65,8 +92,10 @@ def available_voices() -> list[dict]:
                    str(MODELS_DIR / "voices-v1.0.bin"))
         ids = sorted(k.get_voices())
     except Exception:                                   # noqa: BLE001
-        cur = load_voice().get("voice", "am_michael")
-        ids = [cur]
+        # Not downloaded yet, which is exactly when onboarding asks which
+        # voice. The ids in the pinned voices-v1.0.bin (models.py), so the
+        # choice is real before the file is.
+        ids = list(KNOWN_VOICES)
     out = []
     for vid in ids:
         lang = VOICE_GROUPS.get(vid[:1], "Other")
@@ -76,13 +105,19 @@ def available_voices() -> list[dict]:
     return out
 
 
-def load_voice() -> dict:
+def read_config(path: Path) -> dict:
     try:
-        cfg = json.loads(VOICE_CONFIG.read_text())
+        cfg = json.loads(path.read_text())
     except (OSError, ValueError):
-        cfg = {}
+        return {}
+    return cfg if isinstance(cfg, dict) else {}
+
+
+def load_voice() -> dict:
+    cfg = read_config(VOICE_CONFIG)
     cfg.setdefault("voice", "am_michael")
     cfg.setdefault("speed", 1.06)
+    cfg.setdefault("size", "best")
     # Muted is a setting, not a session state: someone who works in a room
     # with other people should not have to silence this every morning.
     cfg.setdefault("muted", False)
@@ -102,6 +137,8 @@ def save_voice(patch: dict) -> dict:
                 max(SPEED_MIN, min(SPEED_MAX, float(patch["speed"]))), 2)
         except (TypeError, ValueError):
             pass
+    if patch.get("size") in ("best", "small", "system"):
+        cfg["size"] = patch["size"]
     if "muted" in patch:
         cfg["muted"] = bool(patch["muted"])
     if "feelings" in patch:
@@ -114,28 +151,43 @@ def save_voice(patch: dict) -> dict:
 # ---- dashboard defaults --------------------------------------------------
 
 def load_defaults() -> dict:
-    try:
-        cfg = json.loads(CONFIG.read_text())
-    except (OSError, ValueError):
-        cfg = {}
+    cfg = read_config(CONFIG)
     return {k: cfg.get(k, v) for k, v in DEFAULTS.items()}
 
 
 def save_defaults(patch: dict) -> dict:
     """Merge into the shared config without disturbing memory_ctl's keys."""
-    try:
-        cfg = json.loads(CONFIG.read_text())
-    except (OSError, ValueError):
-        cfg = {}
+    cfg = read_config(CONFIG)
     allowed = {
         "agent": AGENTS,
+        "voiceAgent": VOICE_AGENTS,
         "model": MODELS,
         "permissionMode": PERMISSION_MODES,
         "whisper": WHISPER_SIZES,
     }
+    import re
+    target = patch.get("macTarget")
+    if isinstance(target, str) and target.isprintable() and len(target) <= 80:
+        cfg["macTarget"] = target.strip()
+    for key in ("codexVoiceModel", "opencodeVoiceModel"):
+        value = patch.get(key)
+        if isinstance(value, str) and re.fullmatch(MODEL_ID, value.strip()):
+            cfg[key] = value.strip()
     for key, valid in allowed.items():
         if key in patch and patch[key] in valid:
             cfg[key] = patch[key]
+    # Consent is bound to a deliberate Free selection. Switching away
+    # revokes it, so returning to OpenCode cannot silently switch on web.
+    if "voiceAgent" in patch or "driveWeb" in patch:
+        cfg["driveWeb"] = (patch.get("voiceAgent") == "opencode"
+                           and patch.get("driveWeb") is True)
+    # Which chat sites the web route may use, in the order they are tried.
+    sites = patch.get("webSites")
+    if isinstance(sites, list):
+        from ..relay.cli import WEB_SITES
+        chosen = [s for s in dict.fromkeys(sites) if s in WEB_SITES]
+        if chosen:
+            cfg["webSites"] = chosen
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     CONFIG.write_text(json.dumps(cfg, indent=2) + "\n")
     return load_defaults()
@@ -146,9 +198,12 @@ def snapshot() -> dict:
     return {
         "voice": load_voice(),
         "voices": available_voices(),
+        "suggested": list(SUGGESTED_VOICES),
         "defaults": load_defaults(),
         "options": {
             "models": list(MODELS),
+            "agents": list(AGENTS),
+            "voiceAgents": list(VOICE_AGENTS),
             "permissionModes": list(PERMISSION_MODES),
             "whisper": list(WHISPER_SIZES),
             "speed": {"min": SPEED_MIN, "max": SPEED_MAX, "step": 0.01},

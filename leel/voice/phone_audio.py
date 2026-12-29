@@ -38,9 +38,34 @@ def _stt(voice=None):
         return _transcriber
 
 
+def decode(path: str, rate: int):
+    """Any recording a phone makes -> float32 mono at `rate`.
+
+    Not faster-whisper's own decode_audio: it passes av.open an option that
+    newer PyAV releases refuse, which broke every voice note on a new install."""
+    import av
+    import numpy as np
+    rs = av.AudioResampler(format="s16", layout="mono", rate=rate)
+    parts = []
+    with av.open(path) as f:
+        frames = f.decode(audio=0)
+        while True:
+            try:
+                frame = next(frames)
+            except StopIteration:
+                break
+            except av.error.InvalidDataError:      # one bad packet, or a cut-off ending
+                continue
+            frame.pts = None                       # phones leave gaps the resampler refuses
+            parts += [r.to_ndarray().reshape(-1) for r in rs.resample(frame)]
+        parts += [r.to_ndarray().reshape(-1) for r in rs.resample(None)]
+    if not parts:
+        return np.zeros(0, dtype="float32")
+    return np.concatenate(parts).astype("float32") / 32768.0
+
+
 def hear(path: str | Path, voice=None) -> str:
-    from faster_whisper import decode_audio
-    audio = decode_audio(str(path), sampling_rate=16000)
+    audio = decode(str(path), 16000)
     if len(audio) < 1600:            # under a tenth of a second: nothing said
         return ""
     text, _ = _stt(voice).transcribe(audio)
@@ -131,8 +156,7 @@ def synth(text: str, voice=None):
     try:
         if subprocess.run(["say", "-o", aiff, text], capture_output=True).returncode:
             return None, 0
-        from faster_whisper import decode_audio
-        return decode_audio(aiff, sampling_rate=24000), 24000
+        return decode(aiff, 24000), 24000
     finally:
         try:
             os.unlink(aiff)

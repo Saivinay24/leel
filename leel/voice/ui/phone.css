@@ -29,6 +29,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .dot.live { background: var(--s-speak); box-shadow: 0 0 6px var(--s-speak); }
 .screen-btn { margin-left: auto; width: 40px; height: 40px; display: grid; place-items: center; color: var(--faint); border: 1px solid var(--line); border-radius: 3px; flex: none; }
 .screen-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.desk-btn { margin-left: 6px; position: relative; text-decoration: none; }
+.desk-btn[hidden] { display: none; }
+/* The button is drawn 40px like its neighbour; this makes the part a thumb can hit 44px. */
+.desk-btn::after { content: ""; position: absolute; inset: -3px; place-self: stretch; }   /* -3px from inside the 1px border is 2px past it; stretch, or the grid centres it to nothing */
+.desk-n { position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--s-block); color: var(--void); font: 600 10px/17px var(--mono); text-align: center; }
 .target { flex: 0 1 auto; max-width: 70%; display: flex; flex-direction: column; align-items: flex-end; min-width: 0; padding: 4px 0; }
 .target-k { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--faint); }
 .target-v { color: var(--bone); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -122,7 +127,7 @@ body.oncall .callbar { display: grid; grid-template-columns: repeat(4, minmax(0,
 .hands-head { font-size: 11px; color: var(--faint); letter-spacing: 0.06em; text-align: center; }
 .hands-k { color: var(--bone); letter-spacing: 0.22em; text-transform: uppercase; margin-right: 4px; }
 .hands-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
-.hands-seg button { min-height: 40px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.hands-seg button { min-height: 44px; padding: 0 2px; font-size: 12px; color: var(--faint); }
 .hands-seg button + button { border-left: 1px solid var(--line); }
 .hands-seg button[aria-checked="true"] { color: var(--void); background: var(--bone); }
 .hands-seg button[data-lv="free"][aria-checked="true"] { background: var(--s-block); }
@@ -137,3 +142,9 @@ body.oncall .callbar { display: grid; grid-template-columns: repeat(4, minmax(0,
 .hands-ask-btns button[hidden] { display: none; }
 .hands-ask-btns:has(button[hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 body.oncall .hands { display: none; }
+
+#drive-status { overflow-wrap: anywhere; max-height: 16vh; overflow: auto; color: var(--bone); }
+#drive-status:empty { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -47,6 +47,8 @@ voice = [
     "kokoro-onnx>=0.3",
     # Phone calls: a WebRTC connection straight from your phone to this Mac.
     "aiortc>=1.9",
+    # The phone pairing QR, drawn on the Mac. Pure Python, no dependencies.
+    "segno>=1.6",
     # Speech on the GPU (leel/voice/gpu.py), Apple Silicon only. These are what
     # mlx-whisper and mlx-audio need at runtime; the two themselves are
     # installed with --no-deps by install.sh, because their declared
@@ -85,6 +87,8 @@ include = ["leel*", "mem*"]
 # silently leaves out every file the window actually renders.
 "leel.voice" = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/vendor/*", "assets/*"]
 "leel.gui" = ["*.html"]
+# The Chrome extension `leel relay connect` hands to Chrome.
+"leel.relay" = ["extension/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

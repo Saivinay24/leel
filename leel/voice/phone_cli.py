@@ -1,6 +1,8 @@
 """
-leel phone — set up and control reaching Leel from your phone.
+leel phone: set up and control reaching Leel from your phone.
 
+    leel phone go        everything for the phone app in one step: turn it on, publish it
+                         over Tailscale, show the link as a QR code to scan
     leel phone setup     store your bot token (asked privately, kept in the Keychain)
     leel phone pair      a one-tap link that pairs your Telegram account
     leel phone tunnel    publish the phone app over Tailscale (private to your devices)
@@ -98,6 +100,44 @@ def do_tunnel(argv: list[str]) -> int:
     return 0 if ok else 1
 
 
+def go(argv: list[str]) -> int:
+    """The whole phone app setup in one command. No bot, no pairing: those are
+    only for Telegram. Safe to run again; it reuses what is already there."""
+    import shutil
+    import subprocess
+    was_on = bool(phone.load()["enabled"])
+    phone.update(enabled=True)
+    port = phone.load()["port"]
+    url = tunnel.public_url(port)
+    if not url:
+        ok, msg = tunnel.serve(port)
+        if not ok:
+            if not was_on:
+                phone.update(enabled=False)     # nothing got published: leave phone access as it was
+            print(msg)
+            return 1
+        url = msg
+    full = f"{url}/phone?k={phone.web_token()}"
+    qr = shutil.which("qrencode")
+    if qr:
+        # The link goes in on stdin, never as an argument: it holds the login
+        # token, and every user on this Mac can read arguments with `ps`.
+        drawn = subprocess.run([qr, "-t", "ANSIUTF8", "-m", "2"], input=full.encode(), check=False).returncode == 0
+        print("Scan this with your phone's camera." if drawn else "(qrencode could not draw the code. Use the link below.)")
+    else:
+        print("(Install `qrencode` to get a QR code here: brew install qrencode)")
+    pb = shutil.which("pbcopy")
+    if pb:
+        subprocess.run([pb], input=full.encode(), check=False)
+        print("The link is also on your clipboard (it pastes on an iPhone signed into the same Apple ID).")
+    print(f"\n    {full}\n")
+    print("The phone needs the Tailscale app, signed into the same account.")
+    print("Leel has to be open on this Mac to answer: leel voice")
+    if not was_on:
+        print("Phone access was off until now. If Leel is already open, restart it so it listens on the phone port.")
+    return 0
+
+
 def link(argv: list[str]) -> int:
     url = tunnel.public_url(phone.load()["port"])
     if not url:
@@ -114,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     if cmd in ("-h", "--help", "help"):
         print(__doc__.strip())
         return 0
+    if cmd == "go":
+        return go(rest)
     if cmd == "setup":
         return setup(rest)
     if cmd == "pair":

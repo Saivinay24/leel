@@ -1,5 +1,5 @@
 """
-hands — the clone driving your Mac with a cursor of its own, on your terms.
+hands: the clone driving your Mac with a cursor of its own, on your terms.
 
 THE ENGINE IS CUA DRIVER (github.com/trycua/cua, MIT). It gives an agent its
 own on-screen cursor and clicks, types, scrolls and drags in real apps IN THE
@@ -87,7 +87,7 @@ _ALWAYS_ASK = {
 _RISKY = re.compile(
     r"\b(send|submit|pay|payment|buy|purchase|order|checkout|check out|delete|"
     r"remove|trash|erase|wipe|transfer|password|passcode|passphrase|"
-    r"post|publish|tweet|sign ?in|log ?in|unsubscribe|empty)\b", re.I)
+    r"install|uninstall|subscribe|confirm|share|upload|post|publish|tweet|sign ?in|log ?in|unsubscribe|empty)\b", re.I)
 
 
 def _home() -> Path:
@@ -310,6 +310,17 @@ def _steps(args: dict) -> list[tuple[str, dict]]:
     return out
 
 
+def secure_field(row: dict) -> bool:
+    """Reject secure metadata and sensitive field names, even without a subrole."""
+    for key, value in row.items():
+        if re.search("secure|password|protected", key, re.I) and value:
+            return True
+        if key not in ("value", "text", "element_token") and isinstance(value, str):
+            if re.search(r"secure|pass(word|code|phrase)|protected|\bpin\b", value, re.I):
+                return True
+    return False
+
+
 def classify(tool: str, args: dict) -> str:
     """'read', 'act', or 'risky'."""
     tool = tool.removeprefix(PREFIX)
@@ -362,7 +373,8 @@ def _what(tool: str, args: dict) -> str:
     elif tool == "set_value":
         obj = f'"{str(args.get("value") or "")[:60]}" into {name or "a field"}'
     elif tool in ("press_key", "hotkey"):
-        obj = str(args.get("key") or args.get("keys") or args.get("combo") or "")
+        keys = args.get("key") or args.get("keys") or args.get("combo") or ""
+        obj = "+".join(map(str, keys)) if isinstance(keys, list) else str(keys)
     elif tool == "browser_navigate":
         obj = str(args.get("url") or "")
     elif tool == "invoke_menu":
@@ -394,7 +406,7 @@ def decide(tool: str, args: dict, lvl: str | None = None) -> tuple[str, str]:
             return "deny", ("Use the hands tools (mcp__hands__*), not the cua-driver CLI, "
                             "so the control level you set applies.")
         return "allow", ""
-    if lvl == "off":
+    if lvl not in LEVELS or lvl == "off":
         # Even looking: a session started before hands were switched off
         # still has the tools attached, and a screenshot is not harmless.
         return "deny", ("Hands are OFF: you cannot see or use their apps. Say what "
@@ -403,10 +415,16 @@ def decide(tool: str, args: dict, lvl: str | None = None) -> tuple[str, str]:
     kind = classify(tool, args or {})
     if kind == "read":
         return "allow", ""
+    if tool.removeprefix(PREFIX) == "run_steps":
+        for step, params in _steps(args):
+            result, reason = decide(step, params, lvl)
+            if result == "deny":
+                return result, reason
+    if tool.removeprefix(PREFIX) in ("type_text", "set_value", "browser_type") and secure_field(args):
+        return "deny", "Leel cannot fill secure fields. Enter it yourself."
     if lvl == "watch":
-        return "deny", ("Hands are on WATCH: you may look and point but not act. "
-                        "Say what you would do and ask them to switch hands to "
-                        "Ask or Free.")
+        return "deny", ("Hands are on WATCH (Look only). Leel can read but cannot act. "
+                        "To allow actions, choose Ask first under Mac access.")
     if lvl == "free" and kind == "act":
         return "allow", ""
     return "ask", _what(tool, args or {})
@@ -439,7 +457,7 @@ def _ask_mem(what: str, tool: str, risky: bool) -> tuple[bool, str]:
             res = json.loads(r.read() or b"{}")
     except Exception as e:                              # noqa: BLE001
         return False, f"Could not ask for approval ({type(e).__name__}). Not done."
-    if res.get("allow"):
+    if res.get("allow") is True:
         return True, ""
     return False, res.get("reason") or "They said no. Do not do it; ask what they want instead."
 
@@ -448,7 +466,11 @@ def gate(stdin=None) -> int:
     """The PreToolUse hook. Reads Claude Code's hook JSON on stdin."""
     try:
         payload = json.load(stdin or sys.stdin)
+        if (not isinstance(payload, dict) or not payload.get("tool_name")
+                or not isinstance(payload.get("tool_input", {}), dict)):
+            raise ValueError
     except ValueError:
+        print(_FAIL_CLOSED)
         return 0
     tool = str(payload.get("tool_name") or "")
     args = payload.get("tool_input") or {}

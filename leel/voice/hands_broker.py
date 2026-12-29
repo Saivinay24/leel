@@ -77,9 +77,15 @@ class Broker:
         self.push()
         self._speak(f"Can I {what}?")
         try:
-            return await asyncio.wait_for(asyncio.shield(fut), TIMEOUT_S)
+            result, minutes = await asyncio.wait_for(asyncio.shield(fut), TIMEOUT_S)
+            # Only the answer we actually accepted can extend trust. A second
+            # tap or an answer to a cancelled question must not change it.
+            if result["allow"] and minutes and not risky:
+                self.trust_until = time.time() + 60 * min(int(minutes), 60)
+            return result
         except asyncio.TimeoutError:
-            return {"allow": False, "reason": "Nobody answered in two minutes, so it "
+            return {"allow": False, "timed_out": True,
+                    "reason": "Nobody answered in two minutes, so it "
                     "was not done. Ask again when they are back."}
         finally:
             with self._lock:
@@ -110,13 +116,14 @@ class Broker:
         with self._lock:
             if not self.pending:
                 return False
-            if qid is None or qid not in self.pending:
+            if qid is not None and qid not in self.pending:
+                return False
+            if qid is None:
                 qid = min(self.pending, key=lambda k: self.pending[k]["at"])
-            item = self.pending.get(qid)
-        if item is None:
-            return False
-        if allow and minutes:
-            self.trust_until = time.time() + 60 * min(int(minutes), 60)
+            item = self.pending[qid]
+            if item.get("answered"):
+                return False
+            item["answered"] = True
         res = {"allow": bool(allow), "by": by}
         if not allow:
             res["reason"] = ("They said no. Do not do it, and do not try another way "
@@ -125,7 +132,7 @@ class Broker:
 
         def settle():
             if not fut.done():
-                fut.set_result(res)
+                fut.set_result((res, minutes))
         loop = self.loop
         if loop is not None and loop.is_running():
             loop.call_soon_threadsafe(settle)

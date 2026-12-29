@@ -33,3 +33,15 @@ def _private_mem_voice_home(tmp_path_factory, monkeypatch):
     # file there, or the next run's identical session id dedups its block away.
     from leel import injected
     monkeypatch.setattr(injected, "STATE_DIR", tmp_path_factory.mktemp("leel-sessions"))
+
+
+@pytest.fixture(autouse=True)
+def _no_real_other_agents(monkeypatch):
+    """The session lists and the import also read OpenCode, Codex, ... through
+    their CLIs. A test must never see the developer's real sessions in those
+    stores, so the non-Claude adapters report nothing unless a test patches
+    `adapters.installed` itself (test_any_agent_sessions does)."""
+    from leel import adapters
+    real = adapters.installed
+    monkeypatch.setattr(adapters, "installed",
+                        lambda: [a for a in real() if a.name == "claude"])

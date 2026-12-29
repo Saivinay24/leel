@@ -1,53 +1,147 @@
 # Leel
 
-**A model of you that any agent can read**, stored as plain markdown files in a
-git repository, plus one window to talk to them all.
+**Say or type what you want Leel to do in a Mac app.**
 
-Works with **Claude Code and Codex**, proven in both directions on the real
-CLIs ([proof](eval/CROSS_VENDOR-2026-11-30.md)): what you tell one, the other
-knows. **Gemini CLI** is wired and its MCP server connects, but a live round
-trip has not run yet.
+Leel is free and open source. Free uses hosted OpenCode models with usage
+limits. Claude and Codex may cost money. Your provider can receive your
+request and app text, even with read-only access. Importing memory can send
+session transcripts to a separate extractor.
+
+Try “What apps are open?” Then ask Leel to find a button in Calculator,
+choose an option or move through a page. Claude, Codex or Free (OpenCode)
+can plan the steps. Leel checks each action and uses [Cua Driver](https://github.com/trycua/cua)
+to carry it out. Approve requests on your Mac or paired phone. Your coding
+sessions, projects, voice and personal memory vault share the same window.
+
+[Install](#install) · [Drive guide and comparison](docs/HANDS.md) · [Pair a phone](docs/PHONE.md) · [What leaves your Mac](SECURITY.md)
+
+## Three steps
+
+1. Paste this into Terminal. It installs everything, including Mac control.
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/Saivinay24/leel/main/install.sh | sh
+   ```
+
+2. Open Leel and pick **Claude**, **Codex** or **Free**. Follow the sign-in
+   prompt if there is one. Before choosing Claude, see
+   [session permissions](SECURITY.md). The Claude voice session defaults to
+   `bypassPermissions`. Mac access controls do not limit shell commands.
+3. Under **Mac access** choose **Ask first** and allow the two macOS switches
+   it shows. Then type **Open Calculator and work out 12 times 7**.
+
+## Try Drive
+
+1. Open Leel. Click the provider name any time to change it.
+2. Start with the list of open apps. Under **Mac access**, choose **Ask first** to review actions or
+   **Look only** for read-only access. Access starts off on a new install.
+3. Open Calculator. In Drive Mac, type **Find the 7 button in Calculator**.
+   For a voice command, say “Drive, find the 7 button in Calculator.”
+   Use a control you can see. To try a click in Ask first, clear the display first.
+
+From Terminal, after choosing a provider, you can also run
+
+```bash
+leel hands watch
+leel drive "Find the 7 button in Calculator"
+```
+
+Drive can send app names, window titles and app text to your provider,
+even in Look only (Watch in the CLI). Window screenshots are optional for Claude and Codex.
+Close sensitive documents first. The [test results](docs/HANDS.md#evidence-and-alternatives)
+use a fake Mac with real models. On a real Mac, clicking and typing were
+checked with Claude in two apps, Calculator and TextEdit.
+
+Web chat is a separate opt-in under Free. It uses the chat sites you are
+signed in to in Chrome (ChatGPT, Gemini and four more), and Leel shows which
+ones are signed in. **Those sites' terms forbid automating them and your
+account could be suspended.**
+
+## Choose your agent
+
+In **Defaults**, choose the installed CLI you want to talk to. Leel is MIT
+licensed. Your account, provider limits and model costs still apply.
+
+| Agent | What to expect |
+|---|---|
+| Claude Code | Voice, session history, recall and optional desktop actions with Cua Driver. Choose Mac access → Ask first to approve individual desktop actions from your Mac or phone. |
+| Codex | Use your CLI login. If the default fails, select an available ID from Codex `/model` and enter it in **Codex voice model**. A text turn and resume were verified on CLI 0.178.0. |
+| OpenCode | Leave **OpenCode voice model** blank for the bundled free model choice, subject to availability. Or paste a provider/model ID from `opencode models`. A free model completed both turns. |
+| Local models | Run an OpenCode-compatible server such as Ollama, then choose the exact listed ID, e.g. `ollama/llama3.2:3b` if installed. This route needs live hardware verification. Model tool support varies. |
+| Gemini CLI and Cursor CLI | Experimental adapters. Full live runs pending. |
+
+Model choices apply to voice and phone prompts. Changing the CLI, model or
+focused folder separates conversations for non-Claude agents. Existing CLI
+history is retained. Memory import uses a separate extractor and can send
+transcripts to a provider even if your voice model is local.
+
+## Control a Mac app from your phone
+
+Install Leel, run `leel hands grant`, and choose **Ask first**.
+In **Defaults**, set **Mac app** to the exact name of an app with one window.
+Use **Find available models** to see cached Codex IDs and the models listed by
+OpenCode. Availability depends on each provider.
+
+- **“Mac, show grid.”** Find a control by position, then say “Mac, click Search at C1.”
+- **“Mac, list controls.”** Read named buttons and fields through macOS accessibility.
+- **“Mac, search for Jev.”** Review the text and the Search click separately.
+- **“Mac, scroll down.”** Direct commands skip the model, even when you are out of credits.
+- **“Mac, plan…”** Ask Codex or OpenCode to translate an instruction into a supported command.
+
+Direct commands work alongside any agent. Claude Code also retains its broader
+native Hands tools, including drag and menu actions. See
+[scope and limitations](docs/HANDS.md).
+
+## No subscription? Use relay
+
+`leel relay "what you want built"` asks a chat model for code, runs it in a
+sandbox, and sends the errors back until it works. The default is a free
+OpenCode model, within its usage limit. See [docs/RELAY.md](docs/RELAY.md).
 
 ## Install
 
 On a Mac, one command installs everything: the memory, the Leel window
-(`~/Applications/Leel.app`), the `leel` command, and the Claude Code plugin.
-
-**From a clone** (this is the way while the repository is private; you need to
-be added as a collaborator):
-
-```bash
-git clone https://github.com/Saivinay24/leel && cd leel && ./install.sh
-```
-
-**Once it is public**, the same installer, piped:
+(`~/Applications/Leel.app`), the `leel` command, and the Claude Code plugin if available.
+Cua Driver, which
+controls Mac apps, comes with it. Mac access still starts off, and macOS asks
+before anything can see or click. Use `--no-claude` to skip plugin setup and
+`--no-hands` to skip Cua Driver.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Saivinay24/leel/main/install.sh | sh
 ```
 
+**From a clone**
+
+```bash
+git clone https://github.com/Saivinay24/leel && cd leel && ./install.sh
+```
+
 It needs Python 3.10 or newer (it says exactly how to get one if you do not have
 it), never asks for sudo, writes nothing outside your home directory, and ends by
 running `leel doctor` and printing the exact uninstall. Re-running it is the
-upgrade (`git pull && ./install.sh`). The speech models (365 MB) are optional:
-it asks, or pass `--voice-models` / `--no-voice-models`. The first ten minutes,
+upgrade (`git pull && ./install.sh`). The installer asks before downloading
+optional voice files (365 MB). Pass `--voice-models` or `--no-voice-models` to
+choose in advance. Speech recognition adds about 480 MB on first use. The first ten minutes,
 step by step: [docs/FRIEND.md](docs/FRIEND.md).
 
-Then:
+Then open Leel from Applications (Cmd Space, type Leel). The first time, its
+setup asks what should power Leel. You can also get speech models, pick
+a voice, and tick the coding sessions (Claude Code, OpenCode, Codex) you want it to learn from. One
+button does the import. The same steps from a terminal:
 
 ```bash
 leel backfill --apply    # learn from sessions you have already had
 leel consolidate         # distil them into facts
 ```
 
-and open Leel from Applications. Without the app, the memory alone is a
-standard-library Python package: see [Installing without the app](#installing-without-the-app).
+Without the app, the memory alone is a standard-library Python package: see
+[Installing without the app](#installing-without-the-app).
 
 ## What you actually get
 
-**It is still your coding agent.** Same model, same tools, same intelligence,
-all of it intact. This does not wrap it, replace it, or route around it. What
-changes is that it also knows how *you* think.
+**For coding**, keep using your agent and its own tools. For Drive, the
+model proposes a limited set of actions and Leel handles execution.
 
 You get both halves, and they are genuinely different things:
 
@@ -69,10 +163,14 @@ said that made it believe that. Swap Claude for something else later and the
 model of you stays put. No database, no vector store, no service, no
 dependencies outside the Python standard library.
 
-**And there is a window.** `leel voice` opens one dark window with an orb you
-hold space to talk to, and your real sessions tiled underneath it. Each pane is
-a genuine `claude` process on a real PTY (actual permission prompts, actual
-slash commands), rendered with xterm.js, not a chat client pretending to be one.
+**And there is a window.** `leel voice` opens one dark window: the folder you
+are in at the top, one terminal running your agent, and beside it an orb you hold space
+to talk to. Change the folder and it offers that folder's earlier sessions to
+pick up again, from every agent. The terminal is the genuine agent process on a real PTY (actual
+permission prompts, actual slash commands), rendered with xterm.js, not a chat
+client pretending to be one. When Claude Code asks a numbered question, the
+answers also appear as buttons under the terminal. Everything else is in the
+menu.
 Spoken progress comes from the agent's own typed transcript, so "running the
 tests" is said because a `Bash` call really started, not because a regex matched
 a repainting terminal.
@@ -86,16 +184,22 @@ feeling is caused by a real event in the session, never by the model
 describing itself, so the colour is a reading you can trust. `FEEL` turns it
 off for a calm, single-colour window.
 
-**And it has hands.** Ask it to open an app, play something, turn it down, or
+**Hands are an optional extra.** Nothing above needs them, and they are off
+until you ask. Ask the voice to open an app, play something, turn it down, or
 draft an email, and it uses `leel do`: fixed commands that check their own
 result and say honestly what happened ("it is not in your library, so I
 opened the search"). It can look at your screen and fly a ring to the thing
-you are asking about. It never clicks for you, and it never sends anything:
-`leel do mail` opens a draft and you press send.
+you are asking about. `leel do mail` opens a draft and you press send. A cursor
+of its own that clicks in real apps is a separate opt-in
+(install, then `leel hands ask`): see
+[docs/HANDS.md](docs/HANDS.md).
 
 ```bash
-leel do open Safari          leel do music play teardrop     leel do volume 30
-leel do look                 leel do point 640 400 --label "this one"
+leel do open Safari
+leel do music play teardrop
+leel do volume 30
+leel do look
+leel do point 640 400 --label "this one"
 leel do check                # which macOS permissions it has, and how to fix the rest
 ```
 
@@ -110,8 +214,8 @@ leel memory off      # a plain agent: nothing injected, nothing recorded
 leel memory on       # your clone again
 ```
 
-Requires Python 3.10 or later. Your data stays on your disk, with one exception
-you should know about before you start: see [SECURITY.md](SECURITY.md).
+Requires Python 3.10 or later. For details on providers, memory extraction,
+phone access and what leaves your Mac, read [SECURITY.md](SECURITY.md).
 
 ### Installing without the app
 
@@ -196,20 +300,10 @@ than average that away, here is the difference:
 | **Codex** | `AGENTS.md` | `recall` tool | `remember` tool |
 | **Gemini CLI** | `GEMINI.md` | `recall` tool | `remember` tool |
 
-Claude Code is the only one of the three with lifecycle hooks, and hooks are
-strictly better: they fire on their own, so the self-model loads whether or not
-the model thought to ask, and every message is scored against the vault without
-anything having to cooperate.
-
-On Codex and Gemini, identity still arrives involuntarily: it goes in the
-context file, which is read every session, that being what context files are
-for. What changes is that per-message recall becomes a tool the model *elects*
-to call, prompted by an instruction in that same file. So on those two, "it
-didn't remember" has a different cause: not a broken vault, but a model that
-didn't reach for it. Worth knowing before you blame the memory.
-
-The vault underneath is the same one. Tell Claude Code something on Monday and
-Codex knows it on Tuesday.
+Leel uses Claude Code hooks to load identity, score prompts and capture
+sessions automatically. For Codex and Gemini, the project file asks the
+agent to call `identity`, `recall` and `remember`. The agent can skip a call,
+and the tools need a working MCP connection. All three use the same vault.
 
 **What was observed on real CLIs** (2026-11-30, codex-cli 0.147.0, gemini
 0.56.0, Claude Code 2.1.332; transcripts in
@@ -422,9 +516,9 @@ listening`), and nothing else may assign it. That is a checked invariant, not a
 convention: when four threads each set it directly, the last writer won and the
 orb lied.
 
-Everything is local. Microphone, voice activity detection, speech recognition
-and speech synthesis never leave the machine, and the window authenticates
-nothing: it sits on top of the CLI you are already logged into.
+Speech recognition and the default voice run on your Mac. Your CLI uses
+its own login. Selected providers can receive prompts, code, screenshots and
+recalled notes. Optional online voices receive text. See [data flows](SECURITY.md).
 
 Machine-local state (window preferences, chosen voice, model sizes, the
 consolidation log) lives in `~/.leel-voice`, deliberately **not** in the vault:
@@ -436,15 +530,46 @@ silently (missing binary, expired extractor, unsound graph, unauthenticated MCP
 server, no input device), and every failure comes with the command that fixes
 it. A red dot that does not tell you what to do is just anxiety.
 
+## Your phone
+
+Choose **Approvals only** for single Hands decisions. **Full access** also grants chat, screen and terminal access. Only pair devices you trust.
+For the temporary link, install cloudflared first (`brew install cloudflared`).
+Open the menu, go to **Phone**, press **Show the phone code**, scan it with your
+phone's camera, match the four characters on both screens and select access on the Mac.
+
+How it stays yours, since the link goes over the internet:
+
+- The link is a free Cloudflare quick tunnel (`brew install cloudflared`; no
+  account). It is HTTPS, so the phone's microphone works, and it exists only
+  while Leel is open. Close Leel or press **Turn off** and the address is dead.
+- The address alone gets nothing. Each code works once, for ten minutes. The
+  phone that opens it waits on a "waiting for your Mac" page until you choose access on the Mac. Grants last up to 12 hours from scanning.
+  Stopping the link removes QR grants. Cloudflare Quick Tunnels are for testing.
+- An allowed phone carries its own key. Only a hash of it is stored on the Mac.
+  Remove any phone from the same tab; `leel phone off` removes them all.
+- Repeated failed attempts from one address are turned away.
+
+Want a permanent private link instead? Tailscale still works:
+`leel phone tunnel` publishes the same app only to devices on your own tailnet.
+
 ## Honest gaps
 
 - **The microphone path is the least tested thing here.** Everything downstream
   of it is verified through typed input; live speech through whisper has no
   automated test, because a test that needs somebody to talk into it does not
   run in CI.
-- **Codex and Gemini get memory, not panes.** `leel init` wires the vault into
-  all three, but the session grid is a client of Claude Code's session daemon,
-  which the other two do not have.
+- **Not every agent is verified live for every feature.** Verified on this
+  Mac: voice, session list, resume, memory import, extraction and recall on
+  Claude Code and on OpenCode with a free model; OpenCode reading the memory
+  over MCP. Codex completed a synthetic CLI turn and resume with a selected
+  model. Full microphone tests are still pending. Also pending are Gemini CLI (its free tier no longer accepts
+  this client) and Cursor CLI (not signed in). Their adapters are written
+  against each CLI's documented stream format and will be checked before they
+  are claimed.
+- **The phone link has been verified end to end with a scripted phone, not yet
+  with a real phone on cellular data.** Pairing, waiting, allow, the app, a call
+  with every direct path blocked, a
+  refused stranger and turning it off all ran through a real Cloudflare tunnel.
 - **Gemini CLI has not completed a live round trip.** Codex and Claude Code
   were observed passing facts both ways through one vault. Gemini 0.56.0 loads
   and connects the server, but the test account's sign-in was refused before
@@ -943,7 +1068,7 @@ Two more suites cover the window:
 
 ```bash
 python3 verify.py          # 16 structural checks, no hardware needed
-python3 -m pytest tests    # 72 behavioural tests
+python3 -m pytest tests    # behavioural tests
 ```
 
 `verify.py` runs on a machine with no microphone, no weights, no vault and no

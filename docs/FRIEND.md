@@ -1,9 +1,13 @@
-# Leel: the ten-minute start
+# Leel with Claude Code in ten minutes
+
+For Mac control, use the [Drive guide](HANDS.md).
+For Codex or OpenCode, see the [agent guide](../README.md#choose-your-agent).
+For browser access, see [phone pairing](PHONE.md).
 
 Leel is a memory for Claude Code. It reads how you work, keeps what it learns as
 plain markdown files on your Mac, and hands the relevant part to every new
-session, so you stop re-explaining yourself. It also comes with a window: your
-real `claude` sessions side by side, and a voice you hold space to talk to.
+session, so you stop re-explaining yourself. It also comes with a window: one
+real Claude Code terminal, and beside it a voice you hold space to talk to.
 
 ## Install (about five minutes)
 
@@ -24,15 +28,18 @@ What it does, all inside your home folder and without sudo: a private Python
 environment in `~/Library/Application Support/Leel`, the app in
 `~/Applications/Leel.app`, a `leel` command in `~/.local/bin`, and the Claude
 Code plugin `leel@leel` (through `claude plugin`, never by editing your
-settings). It asks before downloading the speech models (365 MB); say no and
-everything except talking still works. It ends with `leel doctor` and prints
+settings). It asks before downloading the voice files (365 MB). Speech
+recognition adds about 480 MB on first use. You can skip both and type. It ends with `leel doctor` and prints
 the next steps, the update command and the uninstall.
 
 If it says `~/.local/bin` is not on your PATH, run the one line it prints.
 
 ## The first ten minutes
 
-1. **Let it learn from what you already did** (asks you nothing, a few minutes):
+1. **Let it learn from what you already did** (asks you nothing, a few minutes).
+   Open Leel (Cmd Space, type Leel). Choose Claude, then open Setup.
+   Tick the sessions you want it to learn from and press the one button. Or,
+   from a terminal:
 
    ```bash
    leel backfill --apply
@@ -55,9 +62,11 @@ If it says `~/.local/bin` is not on your PATH, run the one line it prints.
    relevant memory, or nothing when nothing is relevant. `/leel:status` shows
    what it is doing, `/leel:why` explains the last prompt.
 
-4. **Open the window**: Cmd Space, type Leel. macOS asks for the microphone the
-   first time you hold space, and for Screen Recording or Accessibility only if
-   you turn those features on.
+4. **Work in the window**: it shows the folder you are in, one Claude Code
+   terminal and the voice beside it. Change folder offers that folder's
+   earlier sessions. macOS asks for the microphone the first time you hold
+   space, and for Screen Recording or Accessibility only if you turn those
+   features on.
 
 If anything looks wrong, `leel doctor` lists every check with the command that
 fixes it.
@@ -74,11 +83,13 @@ sessions afterwards.
 
 ## Uninstall
 
-The installer prints the exact commands with your paths filled in. They are:
+Use the uninstall commands printed by the installer. For a default install,
+remove the Claude plugin only if you installed it, then remove Leel's files.
 
 ```bash
-claude plugin uninstall leel@leel; claude plugin marketplace remove leel
-rm -rf ~/Library/Application\ Support/Leel ~/Applications/Leel.app ~/.local/bin/leel ~/Library/Logs/Leel.log
+claude plugin uninstall leel@leel
+claude plugin marketplace remove leel
+rm -rf -- "$HOME/Library/Application Support/Leel/venv" "$HOME/Library/Application Support/Leel/install-receipt" ~/Applications/Leel.app ~/.local/bin/leel ~/Library/Logs/Leel.log
 ```
 
 That keeps your memory. To delete it as well (cannot be undone):
@@ -96,17 +107,14 @@ rm -rf ~/.leel ~/.leel-voice
 | Window settings, voice settings, speech models | `~/.leel-voice/` |
 | The app's log | `~/Library/Logs/Leel.log` |
 
-`leel vault` shows the vault in use; `leel vault <path>` moves it somewhere else,
-for example a folder you already back up.
+`leel vault` shows the vault in use; `leel vault <path>` selects another
+folder. It leaves your existing files in place.
 
 ## Privacy
 
-Everything Leel stores stays on your Mac, as files you can read and delete.
-There is no Leel server, no account and no telemetry.
+The vault is stored on your Mac in plain text. Your agent can send prompts
+and recalled notes to its provider. Drive can also send app text.
 
-One thing does leave the machine, and it is the same path your Claude Code
-sessions already use: when `consolidate` runs (by hand, or in the background
-every two hours), it sends the session text being distilled to your extractor,
-which by default is your own `claude -p`, under your Claude account's terms. To
-keep even that local, point `LEEL_EXTRACTOR_CMD` at a local model. Details:
-[SECURITY.md](../SECURITY.md).
+Consolidation sends session text to your extractor, normally `claude -p`.
+Set `LEEL_EXTRACTOR_CMD` to a local model for local extraction. Read
+[Security and privacy](../SECURITY.md) before importing sessions.

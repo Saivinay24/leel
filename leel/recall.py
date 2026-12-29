@@ -36,6 +36,14 @@ from .stem import stem
 
 DECAY_PER_DAY = 0.995
 NAME_WEIGHT = 2.0
+# How much matching the words counts against recency and salience. A message
+# to the agent is not a question to memory, and there a recent note is often
+# the right one. A question put to memory directly (the recall tool, `leel
+# recall`) is, and there the match should lead. Measured on LongMemEval S, 470
+# questions, whole sessions as notes (eval/REPORT-2026-12-30-LONGMEMEVAL.md):
+# an evidence session in the top five 90.9% of the time at 1, 96.0% at 3.
+RELEVANCE_WEIGHT = 1.0
+ASKED_RELEVANCE_WEIGHT = 3.0
 ARCHIVE_BELOW = 2.0
 MIN_RAW_RELEVANCE = 1.5      # IDF mass the best hit must clear to be injected
 MIN_QUERY_COVERAGE = 0.6     # fraction of query CONTENT tokens the vault must recognise
@@ -121,6 +129,12 @@ VISIBLE_EVIDENCE = True
 #    more. Multi-hop still works when the neighbour shares a term with the
 #    question (the demo benchmark's multi-hop questions all pass).
 EXPANSION_NEEDS_EVIDENCE = True
+HIT_FLOOR = 0.0         # see _strong: share of the best hit's relevance a note needs
+HIT_MIN_TERMS = 2       # see _strong: message terms a lesser note must share
+HIT_RARE_DF = 0         # a single shared word this rare would still pass; 0 means none does
+HIT_MIN_VAULT = 100     # below this many notes there is too little to confuse, and the rule is off
+EXPAND_PER_HIT = 3
+EXPAND_FROM_TOP = 3
 
 
 def _terms(tokens) -> set[str]:
@@ -184,7 +198,21 @@ def _minmax(values: list[float]) -> list[float]:
     return [(v - lo) / (hi - lo) for v in values]
 
 
-def score(index: dict, query: str, k: int = 8) -> list[dict]:
+def relevance_bar(total: int) -> float:
+    """The IDF-mass bar, capped at what one exact match can reach.
+
+    A single term matched in a vault of `total` notes scores at most
+    log(1 + total). With MIN_RAW_RELEVANCE fixed at 1.5, a brand-new vault
+    (fewer than 4 notes) could never answer a one-word question: "tidepool"
+    against a one-note vault holding the tidepool project scored 0.69 and was
+    silenced. The cap only bites below 4 notes; every larger vault keeps the
+    same bar, and the coverage gate still applies.
+    """
+    return min(MIN_RAW_RELEVANCE, math.log(1 + max(total, 1)))
+
+
+def score(index: dict, query: str, k: int = 8, weight: float | None = None) -> list[dict]:
+    weight = RELEVANCE_WEIGHT if weight is None else weight
     nodes = [n for n in index["nodes"] if "tokens" in n and n["type"] != "identity-core"]
     if not nodes:
         return []
@@ -237,20 +265,56 @@ def score(index: dict, query: str, k: int = 8) -> list[dict]:
             continue
         out.append({
             **node,
-            "score": relevance[i] + recency[i] + importance[i],
+            "score": weight * relevance[i] + recency[i] + importance[i],
             "_rel": relevance[i],
             "_rec": recency[i],
             "_imp": importance[i],
             "_raw_rel": raw_relevance[i],
             "_coverage": coverage,
+            "_bar": relevance_bar(total),
+            # How many notes hold each message term this note matched.
+            "_hit_df": [doc_freq.get(t, 1) for t in query_tokens
+                        & (body_terms[i] | _terms(node.get("name_tokens") or []))],
+            "_total": total,
         })
     out.sort(key=lambda n: -n["score"])
     return out[:k]
 
 
+def _strong(index: dict, query: str, hits: list[dict]) -> list[dict]:
+    """The hits that match the message themselves, not just ride along.
+
+    Ranking blends relevance with recency and salience, so a recent, important
+    note that shares one common word with the message can sit beside the note
+    that answers it. The gates only look at the best hit. This looks at each.
+
+    Measured on 212 real prompts against a 541-note vault (eval/real_prompts,
+    2026-12-30), held-out half: junk blocks 32 to 27 of 91, notes that were
+    relevant 15.3% to 19.8%, useful blocks unchanged at 14 of 27. A relevance
+    floor (HIT_FLOOR) was tried too and lost useful notes, so it stays 0. In
+    the 54-note demo vault the same rule cost three answers and removed no
+    junk, which is why it waits for a vault of HIT_MIN_VAULT notes."""
+    best = max(h["_raw_rel"] for h in hits)
+    keep = []
+    for h in hits:
+        if h["_raw_rel"] < HIT_FLOOR * best:
+            continue
+        shared = h.get("_hit_df") or []
+        # A lesser note has to share two of the message's words. Letting one
+        # rare word pass was measured as well and let junk back in.
+        if (HIT_MIN_TERMS > 1 and h.get("_total", 0) >= HIT_MIN_VAULT
+                and h["_raw_rel"] < best and len(shared) < HIT_MIN_TERMS
+                and not any(df <= HIT_RARE_DF for df in shared)):
+            continue
+        keep.append(h)
+    return keep
+
+
 def select(index: dict, query: str, hits: list[dict]) -> tuple[list[dict], list[dict]]:
     """(direct notes, expanded neighbours) that may go into the block, after
     the visible-evidence rules. The gates have already passed."""
+    if HIT_FLOOR or HIT_MIN_TERMS > 1:
+        hits = _strong(index, query, hits)
     if not (VISIBLE_EVIDENCE or EXPANSION_NEEDS_EVIDENCE):
         return hits, expand(index, hits)
     evidence = evidence_terms(index, query)
@@ -290,7 +354,7 @@ def explain(index: dict, query: str, k: int = 5) -> dict:
     direct, extra = select(index, query, hits) if hits else ([], [])
     if not hits:
         stage = "no-lexical-hit"
-    elif best < MIN_RAW_RELEVANCE:
+    elif best < hits[0].get("_bar", MIN_RAW_RELEVANCE):
         stage = "idf-mass-gate"
     elif coverage < MIN_QUERY_COVERAGE:
         stage = "coverage-gate"
@@ -315,7 +379,7 @@ def explain(index: dict, query: str, k: int = 5) -> dict:
     }
 
 
-def expand(index: dict, hits: list[dict], per_hit: int = 3, from_top: int = 3) -> list[dict]:
+def expand(index: dict, hits: list[dict], per_hit: int | None = None, from_top: int | None = None) -> list[dict]:
     """One hop of graph expansion over the top hits.
 
     This is what answers multi-hop questions. Lexical scoring finds the person a
@@ -323,6 +387,8 @@ def expand(index: dict, hits: list[dict], per_hit: int = 3, from_top: int = 3) -
     answer actually lives. Neighbours are ordered by salience and appended after
     the direct hits, so expansion can add context but never displace a real match.
     """
+    per_hit = EXPAND_PER_HIT if per_hit is None else per_hit
+    from_top = EXPAND_FROM_TOP if from_top is None else from_top
     by_stem = {n["stem"]: n for n in index["nodes"]}
     seen = {h["stem"] for h in hits}
     extra = []
@@ -460,7 +526,7 @@ def provisional_hits(index: dict, query: str, provisional: list[dict]) -> list[d
     for hit in scored:
         if hit["type"] != PROVISIONAL_TYPE or hit["_coverage"] < MIN_QUERY_COVERAGE:
             continue
-        if hit["_raw_rel"] >= MIN_RAW_RELEVANCE or _specific_overlap(hit, content, doc_freq):
+        if hit["_raw_rel"] >= hit.get("_bar", MIN_RAW_RELEVANCE) or _specific_overlap(hit, content, doc_freq):
             out.append(hit)
     return out
 
@@ -496,7 +562,7 @@ PROVISIONAL_HEADER = ("[PROVISIONAL: said recently and written down, but not yet
 
 
 def context_block(vault: Path | None = None, query: str = "", k: int = 5,
-                  budget: int = 6000, session_id: str = "") -> str:
+                  budget: int = 6000, session_id: str = "", asked: bool = False) -> str:
     """Paste-ready memory block for live prompt injection.
 
     Returns an empty string when nothing clears the bar. Silence beats noise: an
@@ -517,7 +583,8 @@ def context_block(vault: Path | None = None, query: str = "", k: int = 5,
     """
     vault = Path(vault) if vault else vault_path()
     index = load_index(vault)
-    hits = score(index, query, k)
+    # `asked` marks a question put to memory itself, not a message overheard.
+    hits = score(index, query, k, ASKED_RELEVANCE_WEIGHT if asked else None)
     log_access(vault, query, hits)
 
     from . import injected
@@ -556,7 +623,8 @@ def _passes_gates(hits: list[dict]) -> bool:
     # 2, tidewright scored 0.24 at rank 1, and the block came back empty.
     best_relevance = hits[0]["_raw_rel"] if GATE_ON_TOP_HIT_ONLY else max(
         hit["_raw_rel"] for hit in hits)
-    return best_relevance >= MIN_RAW_RELEVANCE and hits[0]["_coverage"] >= MIN_QUERY_COVERAGE
+    bar = hits[0].get("_bar", MIN_RAW_RELEVANCE)
+    return best_relevance >= bar and hits[0]["_coverage"] >= MIN_QUERY_COVERAGE
 
 
 def _render(hits: list[dict], already: set, budget: int, used: int = 0
@@ -647,7 +715,7 @@ def main(argv=None) -> int:
         print(context_block(vault, args.query) or "(nothing cleared the relevance bar)")
         return 0
 
-    hits = score(index, args.query, args.k)
+    hits = score(index, args.query, args.k, ASKED_RELEVANCE_WEIGHT)
     if not hits:
         print("no lexical match. (identity.md and now.md are always loaded anyway)")
         return 0

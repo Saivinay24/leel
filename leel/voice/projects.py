@@ -102,7 +102,10 @@ def list_projects(live_cwds: set[str] | None = None) -> list[dict]:
             "cwd": cwd,
             "name": Path(cwd).name or cwd,
             "parent": str(Path(cwd).parent),
-            "sessions": len(files),
+            # Conversations, not files: in a repo with a capture hook the
+            # `claude -p` runs outnumber them ten to one, and a count that
+            # says 38 over a list that shows 1 reads as broken.
+            "sessions": sum(1 for f in files if not _scripted(f)),
             "lastActive": _iso(_mtime(newest)),
             "lastActiveTs": _mtime(newest),
             "branch": info["branch"] or "",
@@ -123,14 +126,23 @@ def list_sessions(cwd: str, limit: int = RECENT_SESSIONS,
     live = live_ids or set()
     d = PROJECTS / project_slug(cwd)
     try:
-        files = sorted(d.glob("*.jsonl"), key=_mtime, reverse=True)[:limit]
-    except OSError:
-        return []
+        files = sorted(d.glob("*.jsonl"), key=_mtime, reverse=True)
+    except OSError:                 # no Claude Code here: other agents still count
+        files = []
 
     now = time.time()
     out = []
+    titles = _app_titles()
     for f in files:
+        if len(out) >= limit:
+            break
+        # A `claude -p` call is a program using the model, not a conversation
+        # anyone would reopen. In a repo with a capture hook they outnumber
+        # real sessions ten to one and pushed every one of them off the list.
+        if _scripted(f):
+            continue
         info = _digest(f)
+        info["title"] = titles.get(f.stem) or info["title"]
         ts = _mtime(f)
         out.append({
             "id": f.stem,
@@ -140,8 +152,69 @@ def list_sessions(cwd: str, limit: int = RECENT_SESSIONS,
             "ago": _ago(now - ts),
             "live": f.stem in live,
             "empty": not info["title"],
+            "agent": "claude",
+        })
+    return _merge(out, _other_agents(cwd, live), limit)
+
+
+_OTHER: dict = {}
+_OTHER_TTL = 20.0
+
+
+def _other_agents(cwd: str | None, live: set[str]) -> list[dict]:
+    """Past sessions from every installed agent that is not Claude Code.
+
+    Each adapter reads its own store (OpenCode's session list, Codex's
+    rollouts, ...). Cached for a few seconds per folder: OpenCode answers
+    through a subprocess, and the chooser and the rail both ask on open.
+    """
+    key = cwd or ""
+    hit = _OTHER.get(key)
+    now = time.time()
+    if hit and now - hit[0] < _OTHER_TTL:
+        rows = hit[1]
+    else:
+        from .. import adapters
+        rows = []
+        for a in adapters.installed():
+            if a.name == "claude":
+                continue
+            try:
+                for r in a.sessions(cwd, limit=RECENT_SESSIONS):
+                    rows.append({**r, "agent": a.name, "agentLabel": a.label})
+            except Exception:       # one broken CLI must not empty the list
+                continue
+        _OTHER[key] = (now, rows)
+    out = []
+    for r in rows:
+        if not r.get("id"):
+            continue
+        ts = float(r.get("updated") or 0)
+        c = r.get("cwd") or cwd or ""
+        out.append({
+            "id": r["id"],
+            "title": r.get("title") or "(no title)",
+            "cwd": c,
+            "project": Path(c).name if c else "",
+            "branch": "",
+            "lastActive": _iso(ts),
+            "ago": _ago(now - ts),
+            "live": r["id"] in live,
+            "empty": not r.get("title"),
+            "agent": r["agent"],
+            "agentLabel": r.get("agentLabel") or r["agent"],
+            "_ts": ts,
         })
     return out
+
+
+def _merge(claude_rows: list[dict], other: list[dict], limit: int) -> list[dict]:
+    """Newest first across agents. lastActive is ISO UTC, so it sorts as text."""
+    rows = claude_rows + other
+    rows.sort(key=lambda r: r.get("lastActive") or "", reverse=True)
+    for r in rows:
+        r.pop("_ts", None)
+    return rows[:limit]
 
 
 def recent_sessions(limit: int = 14, live_ids: set[str] | None = None) -> list[dict]:
@@ -162,13 +235,19 @@ def recent_sessions(limit: int = 14, live_ids: set[str] | None = None) -> list[d
             if d.is_dir():
                 files.extend(d.glob("*.jsonl"))
     except OSError:
-        return []
+        files = []
 
     files.sort(key=_mtime, reverse=True)
     now = time.time()
     out = []
-    for f in files[:limit]:
+    titles = _app_titles()
+    for f in files:
+        if len(out) >= limit:
+            break
+        if _scripted(f):
+            continue
         info = _digest(f)
+        info["title"] = titles.get(f.stem) or info["title"]
         cwd = info["cwd"]
         if not cwd:
             continue
@@ -183,8 +262,43 @@ def recent_sessions(limit: int = 14, live_ids: set[str] | None = None) -> list[d
             "ago": _ago(now - ts),
             "live": f.stem in live,
             "empty": not info["title"],
+            "agent": "claude",
         })
-    return out
+    return _merge(out, _other_agents(None, live), limit)
+
+
+_SCRIPTED: dict = {}
+
+
+def _scripted(path: Path) -> bool:
+    """One-prompt `claude -p` / Agent SDK runs: see leel.backfill._digest.
+
+    Remembered per (file, size, mtime): reading every transcript costs over a
+    second on a few hundred, and the project list asks on every open.
+    """
+    try:
+        st = path.stat()
+        key = (str(path), st.st_size, st.st_mtime)
+    except OSError:
+        return False
+    if key in _SCRIPTED:
+        return _SCRIPTED[key]
+    try:
+        from leel.backfill import _digest as full
+        val = bool(full(path)["scripted"])
+    except Exception:                                   # noqa: BLE001
+        val = False
+    _SCRIPTED[key] = val
+    return val
+
+
+def _app_titles() -> dict:
+    """The titles the Claude desktop app shows in its sidebar, by session id."""
+    try:
+        from leel.backfill import desktop_titles
+        return desktop_titles()
+    except Exception:                                   # noqa: BLE001
+        return {}
 
 
 def _ago(seconds: float) -> str:

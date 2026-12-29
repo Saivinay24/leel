@@ -330,7 +330,7 @@ class UsageMonitor:
         if p.get("probing"):
             bits.append("Reading /usage…")
         elif p.get("probeError"):
-            bits.append(f"{p['probeError']} — showing the last good reading")
+            bits.append(f"{p['probeError']}: showing the last good reading")
         elif p.get("ageS") is not None:
             bits.append(f"Read {_ago(p['ageS'])} ago")
         if self.limits.get("sessionResets"):

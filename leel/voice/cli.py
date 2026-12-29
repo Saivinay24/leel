@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import os
 import signal
+import socket
 import sys
 import threading
 import time
@@ -85,7 +86,7 @@ def _run_dashboard(a) -> int:
               file=sys.stderr)
         return 2
 
-    from .server import Dashboard, free_port
+    from .server import Dashboard
     from .settings import load_defaults
 
     # Before anything below writes to ~/.leel-voice: the hands default is
@@ -115,23 +116,30 @@ def _run_dashboard(a) -> int:
         # for a few seconds; falling back at once put the new window on a
         # random port while Tailscale kept forwarding the phone to this one,
         # and the phone link just stopped working (502) until a restart.
-        import socket as _s
-        want = int(_pc["port"])
-        deadline = time.time() + 15
-        while True:
-            with _s.socket() as _probe:
-                try:
-                    _probe.bind(("127.0.0.1", want))
-                    port = want
-                    break
-                except OSError:
-                    pass
-            if time.time() >= deadline:
-                print(f"[phone] port {want} is taken; the phone app will not "
+        port = int(_pc["port"])
+    # Keep the bound socket through startup. A failed second launch must
+    # never replace the running window's approval address or secret.
+    listener = socket.socket()
+    # Closed connections hold a port for a while. Without this a quick restart
+    # is refused its own port, and a paired phone loses its link.
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    deadline = time.monotonic() + 15
+    while True:
+        try:
+            listener.bind(("127.0.0.1", port))
+            break
+        except (OSError, OverflowError) as exc:
+            if a.port or not port:
+                listener.close()
+                print(f"Could not open port {port}: {exc}", file=sys.stderr)
+                return 1
+            if time.monotonic() >= deadline:
+                print(f"[phone] port {port} is taken; the phone app will not "
                       "reach this window", file=sys.stderr)
-                break
-            time.sleep(0.5)
-    port = port or free_port()
+                port = 0
+            else:
+                time.sleep(0.5)
+    port = listener.getsockname()[1]
     url = f"http://127.0.0.1:{port}/"
     # The window's own address: the same page plus this launch's secret, which
     # the server swaps for a cookie on first load (localauth.py). Only ever
@@ -159,15 +167,15 @@ def _run_dashboard(a) -> int:
               "will be refused this launch", file=sys.stderr)
     atexit.register(_la.remove, dash.local_token)
 
-    # The session you talk to exists before the window does, so the first pane
-    # is already painting its TUI by the time you can look at it.
-    dash.panes.open_voice(model, dash.permission_mode)
-
-    # The cursor's two switches, asked for ONCE, on the first launch that has
-    # Cua Driver but not its permissions. Its own guide window names Cua Driver
-    # in System Settings; after that, Health says what is off and how to fix it.
-    threading.Thread(target=_first_cursor_setup, daemon=True,
-                     name="cursor-setup").start()
+    # A new installation must choose before any coding session starts.
+    # Cursor permissions are requested explicitly via leel hands grant.
+    from .. import adapters
+    from . import setup_ctl
+    voice_on = saved["voiceAgent"]
+    if voice_on == "auto" and not setup_ctl.status()["needed"]:
+        voice_on = adapters.default_voice_agent()
+    if voice_on == "claude" and adapters.get("claude").installed():
+        dash.panes.open_voice(model, dash.permission_mode)
 
     # THE ONE PROMPT WE CANNOT ANSWER FOR YOU.
     #
@@ -182,7 +190,7 @@ def _run_dashboard(a) -> int:
     # a thing this app should do quietly, even for a folder it created.
     from . import supervisor as _sup
     from .paths import clone_cwd as _clone_cwd
-    if _sup.folder_is_trusted(_clone_cwd()) is False:
+    if voice_on == "claude" and _sup.folder_is_trusted(_clone_cwd()) is False:
         # "may", not "will": Claude Code also trusts a folder whose parent it
         # already trusts, so this check is deliberately pessimistic. A note
         # that turns out to be unnecessary costs a sentence; a session that
@@ -228,7 +236,7 @@ def _run_dashboard(a) -> int:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         loop.run_until_complete(runner.setup())
-        site = web.TCPSite(runner, "127.0.0.1", port)
+        site = web.SockSite(runner, listener)
         loop.run_until_complete(site.start())
         loop.run_forever()
 
@@ -267,11 +275,11 @@ def _run_dashboard(a) -> int:
         # it. A GUI launch has no controlling terminal; that is the test.
         if sys.stdout.isatty():
             print(f"leel on {window_url}\n"
-                  f"(no desktop window: pip install pywebview — or just open that URL)")
+                  f"(no desktop window: pip install pywebview, or just open that URL)")
         else:
             # stdout is a log file here: name the address, not the secret.
             print(f"leel on {url}\n"
-                  f"(no desktop window: pip install pywebview — opening a browser)")
+                  f"(no desktop window: pip install pywebview. Opening a browser)")
             _open_browser(window_url)
         try:
             serve()
@@ -486,34 +494,15 @@ def main_doctor(argv=None) -> int:
     report = run_all()
     mark = {True: "ok  ", False: "FAIL", None: "?   "}
     for c in report["checks"]:
-        print(f"  {mark[c['ok']]} {c['name']:<16} {c['detail']}")
+        shown = "-   " if c["optional"] and c["ok"] is not True else mark[c["ok"]]
+        print(f"  {shown} {c['name']:<16} {c['detail']}")
         if c["fix"] and c["ok"] is not True:
             print(f"       -> {c['fix']}")
-    n = report["failing"]
+    n = sum(c["ok"] is False and not c["optional"] for c in report["checks"])
     print(f"\n{n} failing" if n else "\nall clear")
+    if any(c["optional"] and c["ok"] is not True for c in report["checks"]):
+        print("- is optional and not set up. You can skip it.")
     return 1 if n else 0
-
-
-def _first_cursor_setup() -> None:
-    import subprocess
-    from . import hands
-    from .paths import STATE
-    flag = STATE / "hands-setup-shown"
-    if sys.platform != "darwin" or flag.exists():
-        return
-    try:
-        if not hands.enabled():
-            return        # hands off: no permission prompt for a cursor nobody asked for
-        st = hands.status()
-        if not st["installed"] or st["ready"]:
-            return
-        flag.parent.mkdir(parents=True, exist_ok=True)
-        flag.write_text(time.strftime("%Y-%m-%d %H:%M:%S\n"))
-        subprocess.Popen([hands.driver(), "permissions", "grant"],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
-    except Exception:                                   # noqa: BLE001
-        pass
 
 
 def build_parser() -> argparse.ArgumentParser:

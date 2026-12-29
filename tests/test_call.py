@@ -276,3 +276,19 @@ def test_home_screen_app_can_sign_in_by_pasting_the_link(tmp_path, monkeypatch):
                                 headers=R, allow_redirects=False)
             return page.status, "sign in" in body, bad.status, good.status, "mem_k" in good.cookies
     assert asyncio.run(run()) == (401, True, 401, 302, True)
+
+
+@needs_rtc
+def test_stop_reaches_drive_without_a_voice_worker():
+    from unittest.mock import Mock
+    dash = _Dash()
+    dash.voice = None
+    dash.drive = Mock()
+
+    async def run():
+        call = C.Call(dash, vad=_FakeVAD(), stt=_FakeSTT(), log_timings=False)
+        call._on_message('{"t":"stop"}')
+        await call.close()
+
+    asyncio.run(run())
+    dash.drive.stop.assert_called_once_with()

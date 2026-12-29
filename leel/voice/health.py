@@ -38,13 +38,22 @@ def _sh(args: list[str], timeout: int = TIMEOUT) -> tuple[int, str]:
 
 
 def _check(name: str, ok: bool | None, detail: str, fix: str = "",
-           level: str = "warn") -> dict:
-    """level: 'warn' is amber and 'bad' is red; ok=None means "couldn't tell"."""
-    return {"name": name, "ok": ok, "detail": detail, "fix": fix, "level": level}
+           level: str = "warn", optional: bool = False) -> dict:
+    """level: 'warn' is amber and 'bad' is red; ok=None means "couldn't tell".
+    optional: not set up, which is a choice and not a fault."""
+    return {"name": name, "ok": ok, "detail": detail, "fix": fix, "level": level,
+            "optional": optional}
+
+
+def _other_agent() -> bool:
+    return any(shutil.which(b) for b in ("opencode", "codex", "gemini", "cursor-agent"))
 
 
 def check_claude() -> dict:
     if not shutil.which("claude"):
+        if _other_agent():
+            return _check("Claude Code", None, "not installed. Leel can use your other agent",
+                          "Only if you want Claude: install it, or add it to PATH.", optional=True)
         return _check("Claude Code", False, "not on PATH",
                       "Install it, or add it to PATH.", "bad")
     code, out = _sh(["claude", "--version"])
@@ -173,6 +182,9 @@ def check_vault() -> dict:
     try:
         data = json.loads(idx.read_text())
     except (OSError, ValueError):
+        if not idx.exists():
+            # A new install has no notes to index yet. That is not a fault.
+            return _check("Memory graph", True, "no notes yet; it builds as you use Leel")
         return _check("Memory graph", None, "index.json not readable",
                       "leel index")
     dangling = len(data.get("dangling") or [])
@@ -280,7 +292,8 @@ def check_voice_models() -> dict:
                       VOICE_EXTRA_FIX)
     return _check("Speech models", False,
                   f"{len(gone)} missing ({mb:.0f} MB): " + ", ".join(gone),
-                  "leel models (or Setup > Get the speech models in the window)", "bad")
+                  "To talk to Leel: leel models --fetch (or Setup > Get the speech models in the window). "
+                  "Typing works without them.", "bad", optional=True)
 
 
 def check_window() -> dict:
@@ -364,6 +377,8 @@ def check_wiring(project=None) -> dict:
     if hooked:
         where = "every project" if hooked[0] == CLAUDE_HOME / "settings.json" else "this project only"
         return _check("Claude memory", True, f"hooks in {hooked[0]} ({where})")
+    if not shutil.which("claude") and _other_agent():
+        return _check("Claude memory", None, "only used with Claude Code", optional=True)
     return _check("Claude memory", False,
                   "not wired here: no plugin, no hooks in this project",
                   "Every project: `claude plugin install leel@leel` after adding its "
@@ -388,6 +403,15 @@ def check_hands() -> dict:
     """
     if sys.platform != "darwin":
         return _check("App control", None, "macOS only")
+    # Probing System Events IS the thing that pops "Leel wants to control
+    # System Events" the first time, and this runs in the background a few
+    # seconds after launch. So it only probes once the person has turned
+    # hands on; before that, macOS asks at the moment they first ask Leel to
+    # open or play something, which is the one moment the question makes sense.
+    from . import hands
+    if not hands.enabled():
+        return _check("App control", None,
+                      "macOS asks the first time you ask Leel to open or play something")
     from .act import osa
     ok, out = osa('tell application "System Events" to get name of first process',
                   "System Events")
@@ -429,7 +453,7 @@ def check_phone() -> dict:
     from . import phone
     cfg = phone.load()
     if not cfg.get("enabled"):
-        return _check("Phone", True, "off · set up with `leel phone setup`")
+        return _check("Phone", True, "off · in the window: menu > Phone > Show the phone code")
     n = len(cfg.get("allowed") or [])
     bot = f"@{cfg['bot']}" if cfg.get("bot") else "no bot"
     return _check("Phone", True, f"on · {bot} · {n} paired · `leel phone off` to block")

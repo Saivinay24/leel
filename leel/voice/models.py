@@ -138,6 +138,58 @@ ASSETS: tuple[Asset, ...] = (
 
 TOTAL_BYTES = sum(a.size for a in ASSETS)
 
+# The same voice network, weights stored as int8: a quarter of the download,
+# about half the speed on the CPU (measured on an M4: 1.95 s against 1.0 s for
+# a four-second sentence, still twice as fast as it talks). For a laptop short
+# on disk that is the right trade, and it is the user's to make.
+KOKORO_SMALL = Asset(
+    name="kokoro-v1.0.int8.onnx",
+    url="https://github.com/thewh1teagle/kokoro-onnx/releases/download/"
+        "model-files-v1.0/kokoro-v1.0.int8.onnx",
+    sha256="6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb",
+    size=92_361_271,
+    what="the voice (small)",
+    breaks="It cannot speak.",
+)
+
+# What "voice size" in voice.json downloads. `system` keeps only what hearing
+# needs and speaks with the Mac's own voice.
+SIZES = ("best", "small", "system")
+
+
+def size_choice() -> str:
+    try:
+        import json
+        from .paths import VOICE_CONFIG
+        v = json.loads(VOICE_CONFIG.read_text()).get("size", "best")
+    except (OSError, ValueError, AttributeError):
+        v = "best"
+    return v if v in SIZES else "best"
+
+
+def wanted(size: str | None = None) -> tuple[Asset, ...]:
+    size = size or size_choice()
+    hearing = tuple(a for a in ASSETS if a.name in ("silero_vad.onnx", "smart-turn-v3.onnx"))
+    voices = next(a for a in ASSETS if a.name == "voices-v1.0.bin")
+    if size == "system":
+        return hearing
+    if size == "small":
+        return (KOKORO_SMALL, voices) + hearing
+    return ASSETS
+
+
+def size_options(models_dir: Path | None = None) -> list[dict]:
+    """The three choices with what each costs on disk, for the onboarding card."""
+    return [
+        {"id": "best", "label": "Best", "bytes": sum(a.size for a in wanted("best"))
+         + (GPU_KOKORO_BYTES if _gpu_ok("mlx_audio") else 0),
+         "note": "The natural voice, fastest on Apple Silicon."},
+        {"id": "small", "label": "Small", "bytes": sum(a.size for a in wanted("small")),
+         "note": "Same voices, a quarter of the size, a little slower."},
+        {"id": "system", "label": "Mac voice", "bytes": sum(a.size for a in wanted("system")),
+         "note": "No voice download. Uses the robotic system voice."},
+    ]
+
 # Progress callback: (asset name, bytes done for this asset, its total).
 Progress = Callable[[str, int, int], None]
 
@@ -174,7 +226,7 @@ def _present(asset: Asset, models_dir: Path | None = None) -> bool:
 def status(models_dir: Path | None = None) -> dict:
     """Everything the UI and the health check need, in one pass."""
     items = []
-    for a in ASSETS:
+    for a in wanted():
         here = _present(a, models_dir)
         part = path_for(a, models_dir).with_suffix(path_for(a, models_dir).suffix + ".part")
         try:
@@ -194,13 +246,15 @@ def status(models_dir: Path | None = None) -> dict:
         "dir": str(Path(models_dir) if models_dir else MODELS),
         "missing": len(missing),
         "missingBytes": sum(i["size"] - i["resumeFrom"] for i in missing),
-        "totalBytes": TOTAL_BYTES,
+        "totalBytes": sum(i["size"] for i in items),
         "ready": not missing,
+        "size": size_choice(),
+        "sizes": size_options(models_dir),
     }
 
 
 def missing(models_dir: Path | None = None) -> list[Asset]:
-    return [a for a in ASSETS if not _present(a, models_dir)]
+    return [a for a in wanted() if not _present(a, models_dir)]
 
 
 def free_space(models_dir: Path | None = None) -> int:
@@ -405,6 +459,28 @@ WHISPER_REPO = {
 WHISPER_MB = {"tiny": 75, "base": 145, "small": 480, "medium": 1500}
 
 
+# The voice network again, as MLX weights for the Apple Silicon GPU (gpu.py):
+# about three times faster. Part of "Best" only, and only where it can run.
+GPU_KOKORO_BYTES = 165_000_000
+
+
+def _gpu_ok(module: str) -> bool:
+    try:
+        from . import gpu
+        return gpu.available() and gpu._has(module)
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
+def _whisper_repo(size: str) -> str:
+    """ONE transcriber per machine: the GPU build where it runs, else the CPU
+    one. Fetching both is how a first launch used to pull ~1 GB unasked."""
+    if _gpu_ok("mlx_whisper"):
+        from . import gpu
+        return gpu.WHISPER_REPO.get(size, "")
+    return WHISPER_REPO.get(size, "")
+
+
 def whisper_status(size: str = "small") -> dict:
     """Whether the transcriber's weights are already in the Hugging Face cache.
 
@@ -412,7 +488,7 @@ def whisper_status(size: str = "small") -> dict:
     this is called from the health check and from the setup panel, and neither
     should pay a multi-second import to answer "is it there".
     """
-    repo = WHISPER_REPO.get(size)
+    repo = _whisper_repo(size)
     if not repo:
         return {"size": size, "present": False, "mb": 0, "known": False}
     home = Path(os.environ.get("HF_HOME") or (Path.home() / ".cache" / "huggingface"))
@@ -445,7 +521,7 @@ def fetch_whisper(size: str = "small",
     point -- so this reports progress as an indeterminate step rather than
     pretending to a byte count huggingface_hub does not hand us.
     """
-    repo = WHISPER_REPO.get(size)
+    repo = _whisper_repo(size)
     if not repo:
         return {"ok": False, "error": f"unknown model size {size!r}"}
     if on_progress:
@@ -502,7 +578,7 @@ class Downloader:
             want = sum(a.size for a in need)
             if room and room < want * 1.1:
                 return {"ok": False,
-                        "error": f"not enough disk space — this needs about "
+                        "error": f"not enough disk space: this needs about "
                                  f"{want/1e6:.0f} MB and there is "
                                  f"{room/1e6:.0f} MB free"}
             self.running = True
@@ -527,11 +603,15 @@ class Downloader:
             # Bytes already on disk, plus this file's progress. One bar for the
             # whole job: four bars that each reach 100% do not tell you how
             # much longer the thing takes, which is the only question.
-            have = sum(i["size"] for i in st["items"] if i["present"])
+            # The file being reported is left out of "already on disk": its
+            # last callback arrives after the rename, when it counts as
+            # present, and adding `done` on top read "651 MB of 365 MB".
+            have = sum(i["size"] for i in st["items"]
+                       if i["present"] and i["name"] != name)
             self.dash.emit_raw({
                 "t": "models.progress", "file": name,
                 "fileDone": done, "fileTotal": total,
-                "allDone": have + done, "allTotal": TOTAL_BYTES,
+                "allDone": have + done, "allTotal": st["totalBytes"],
             })
 
         try:
@@ -540,13 +620,29 @@ class Downloader:
                 self.dash.emit_raw({"t": "models.progress",
                                     "file": "whisper", "fileDone": 0,
                                     "fileTotal": 1, "indeterminate": True,
-                                    "allDone": TOTAL_BYTES,
-                                    "allTotal": TOTAL_BYTES})
+                                    "allDone": status()["totalBytes"],
+                                    "allTotal": status()["totalBytes"]})
                 w = fetch_whisper()
                 if not w["ok"]:
                     # Not fatal. Whisper self-downloads on first use; the only
                     # thing lost is doing it now, where it can be watched.
                     report = dict(report, whisperError=w["error"])
+            if (report["ok"] and not self._stop and size_choice() == "best"
+                    and _gpu_ok("mlx_audio")):
+                # The faster copy of the voice, counted in Best's size. Here,
+                # on the button the person pressed, never behind their back.
+                self.dash.emit_raw({"t": "models.progress", "file": "faster voice",
+                                    "fileDone": 0, "fileTotal": 1, "indeterminate": True,
+                                    "allDone": status()["totalBytes"],
+                                    "allTotal": status()["totalBytes"]})
+                try:
+                    from . import gpu
+                    if not gpu.kokoro_path():
+                        from huggingface_hub import snapshot_download
+                        snapshot_download(repo_id=gpu.KOKORO_REPO,
+                                          allow_patterns=gpu.KOKORO_FILES)
+                except Exception:                       # noqa: BLE001
+                    pass                                # the CPU voice answers
             self.dash.emit_raw({"t": "models.done", **report,
                                 "status": status(),
                                 "whisper": whisper_status()})

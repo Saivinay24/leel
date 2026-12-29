@@ -34,7 +34,7 @@ import threading
 import time
 
 from .narrate import Narrator, describe
-from .paths import MODELS, VOICE_CONFIG
+from .paths import MODELS, VOICE_CONFIG, vault
 from .speakable import to_speech
 from .transcript import TranscriptWatcher
 
@@ -124,6 +124,7 @@ class VoiceLoop:
         self._mic_thread = None
         self._tick_thread = None
         self._stop = threading.Event()
+        self._mac_cancel = threading.Event()
 
         # transcript -> narration/speech
         # Keyed by pane, because more than one session can be mid-turn: the
@@ -190,18 +191,8 @@ class VoiceLoop:
     # ---- lifecycle ------------------------------------------------------
 
     def start(self) -> None:
-        from .tts import KokoroTTS, SayTTS, Speaker
-        try:
-            # Both paths are passed in rather than defaulted to. tts.py re-reads
-            # the config file per sentence to make a speed change take effect
-            # mid-reply, and that only works if it is watching the same file the
-            # settings panel writes — so there is one path, named once, here.
-            self.speaker = Speaker(KokoroTTS(models_dir=MODELS,
-                                             config_path=VOICE_CONFIG))
-        except Exception as e:                          # noqa: BLE001
-            print(f"[voice] kokoro unavailable ({e}); using the system voice",
-                  file=sys.stderr)
-            self.speaker = Speaker(SayTTS())
+        from .tts import Speaker
+        self.speaker = Speaker(self._make_engine())
 
         self.attach_voice_pane()
         self.watcher.start()
@@ -209,8 +200,8 @@ class VoiceLoop:
         self._alive = True
         self._tick_thread = threading.Thread(target=self._tick_run, daemon=True)
         self._tick_thread.start()
-        self._mic_thread = threading.Thread(target=self._mic_run, daemon=True)
-        self._mic_thread.start()
+        # Construct the worker now, open the input device only on first use.
+        self._mic_thread = threading.Thread(target=self._open_mic, daemon=True)
         self._apply_state()
 
     def attach_target_pane(self) -> None:
@@ -274,6 +265,7 @@ class VoiceLoop:
     def stop(self) -> None:
         self._alive = False
         self._stop.set()
+        self._mac_cancel.set()
         self.watcher.stop()
         if self.speaker:
             self.speaker.close()
@@ -321,6 +313,10 @@ class VoiceLoop:
             self.mood.hearing()
             self._ptt_buf = []
             self._dropped_at_press = self._dropped
+            if self._mic_thread and not self._mic_thread.is_alive():
+                if self._mic_thread.ident is not None:
+                    self._mic_thread = threading.Thread(target=self._open_mic, daemon=True)
+                self._mic_thread.start()
             if self.speaker is not None:
                 self.speaker.stop()
             self._speech_kind = ""
@@ -447,6 +443,57 @@ class VoiceLoop:
             self.speaker.stop()          # including whatever is mid-sentence
         self._apply_state()
 
+    def _make_engine(self):
+        """The engine the user's choice and the disk allow, else `say`.
+
+        Both paths are passed in rather than defaulted to. tts.py re-reads the
+        config file per sentence to make a speed or voice change take effect
+        mid-reply, and that only works if it is watching the same file the
+        settings panel writes, so there is one path, named once, here.
+        """
+        from .tts import KokoroTTS, SayTTS, kokoro_ready
+        if not kokoro_ready(MODELS, VOICE_CONFIG):
+            return SayTTS()
+        try:
+            return KokoroTTS(models_dir=MODELS, config_path=VOICE_CONFIG)
+        except Exception as e:                          # noqa: BLE001
+            print(f"[voice] kokoro unavailable ({e}); using the system voice",
+                  file=sys.stderr)
+            return SayTTS()
+
+    def reload_engine(self) -> None:
+        """Rebuild the engine now: a different voice size was picked."""
+        from .tts import SayTTS
+        sp = self.speaker
+        if sp is None or not hasattr(sp, "engine"):
+            return
+        sp.engine = self._make_engine()
+        sp.half_duplex = isinstance(sp.engine, SayTTS)
+        self._upgrade_tried = time.monotonic()
+
+    def _upgrade_voice(self) -> None:
+        """Swap the system voice for the real one once its files exist.
+
+        At launch on a fresh install the voice models are not downloaded yet,
+        so start() falls back to `say`. They usually arrive minutes later from
+        the onboarding card, and without this the robot voice stayed until a
+        restart: picking a voice or a speed visibly saved and audibly did
+        nothing. Checked when there is something to say, at most every few
+        seconds, and only while the fallback is the engine.
+        """
+        from .tts import SayTTS, kokoro_ready
+        sp = self.speaker
+        if sp is None or not isinstance(getattr(sp, "engine", None), SayTTS):
+            return
+        now = time.monotonic()
+        if now - getattr(self, "_upgrade_tried", 0.0) < 5.0:
+            return
+        self._upgrade_tried = now
+        if kokoro_ready(MODELS, VOICE_CONFIG):
+            self.reload_engine()
+            print("[voice] voice models are here; switched off the system voice",
+                  file=sys.stderr)
+
     def _enqueue(self, text: str, kind: str) -> None:
         """Hand one line to the speaker, recording WHAT it is.
 
@@ -460,6 +507,7 @@ class VoiceLoop:
         flag is cleared at the point where new speech is genuinely wanted
         rather than in stop(), so a barge-in still kills the audio in flight.
         """
+        self._upgrade_voice()
         if self.speaker is None or self.muted or self.on_phone_call():
             return
         # A reply outranks narration: if the answer starts while a progress
@@ -637,6 +685,8 @@ class VoiceLoop:
         if panes is None:
             return
         for pane_id in list(self._turns):
+            if pane_id == self.HEADLESS:
+                continue  # The CLI reader owns this turn. It has no terminal pane.
             pane = panes.get(pane_id)
             if pane is None or not pane.pty.alive:
                 self._turns.discard(pane_id)
@@ -692,6 +742,151 @@ class VoiceLoop:
 
     # ---- submitting -----------------------------------------------------
 
+    # ---- the voice on any agent ------------------------------------------
+    #
+    # Claude Code runs as a live terminal session (above). Every other agent
+    # answers one headless turn at a time through adapters.py, which maps its
+    # JSON stream onto the same event kinds, so everything downstream (speech,
+    # narrator, phone, mood) is unchanged. Memory reaches it the same way for
+    # every agent: the recall block is put in front of the question.
+
+    HEADLESS = "voice"
+
+    def voice_agent(self) -> str:
+        from .. import adapters
+        from .settings import load_defaults
+        want = load_defaults().get("voiceAgent", "auto")
+        if adapters.get(want) is not None:
+            return want
+        return adapters.default_voice_agent()
+
+    def headless(self) -> bool:
+        return self.voice_agent() not in ("claude", "")
+
+    def _hl_state(self) -> dict:
+        from .paths import STATE
+        import json
+        try:
+            return json.loads((STATE / "voice-sessions.json").read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def _hl_save(self, agent: str, session: str) -> None:
+        from .paths import STATE
+        import json
+        st = self._hl_state()
+        st[agent] = session
+        try:
+            (STATE / "voice-sessions.json").write_text(json.dumps(st, indent=2))
+        except OSError:
+            pass
+
+    def new_headless_session(self) -> None:
+        self._hl_save(self._hl_route(self.voice_agent())[0], "")
+
+    def _hl_route(self, name):
+        import json
+        from .settings import load_defaults
+        model = load_defaults().get(name + "VoiceModel", "")
+        cwd = self._headless_cwd()
+        return json.dumps([name, model, str(cwd)]), model, cwd
+
+    def _headless_cwd(self) -> str:
+        try:
+            return self.dash.focused_cwd()
+        except Exception:                               # noqa: BLE001
+            import os
+            return os.getcwd()
+
+    def _headless_submit(self, text: str) -> bool:
+        import subprocess
+        from .. import adapters
+        name = self.voice_agent()
+        agent = adapters.get(name)
+        if agent is None:
+            return False
+        if self.speaker is not None:
+            self.speaker.stop()
+        self._speech_kind = ""
+        old = getattr(self, "_hl_proc", None)
+        if old is not None and old.poll() is None:
+            old.kill()                  # a new question supersedes the old one
+
+        route, model, cwd = self._hl_route(name)
+        session = self._hl_state().get(route, "")
+        parts = []
+        if not session:
+            from .voice_prompt import voice_system
+            parts.append(voice_system())
+        try:
+            from ..recall import context_block
+            mem = context_block(vault(), text)
+        except Exception:                               # noqa: BLE001
+            mem = ""
+        if mem:
+            parts.append(mem)
+        from ..adapters import VOICE_MARK
+        prompt = ("\n\n".join(parts) + VOICE_MARK + text) if parts else text
+
+        self._on_event(self.HEADLESS, {"kind": "user", "text": text, "sidechain": False})
+        try:
+            proc = subprocess.Popen(agent.headless_argv(prompt, session, model=model),
+                                    cwd=cwd, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                                    text=True, bufsize=1)
+        except OSError as e:
+            self.dash.hub.send_threadsafe({"t": "error", "msg": f"{agent.label} did not start: {e}"})
+            self._turns.discard(self.HEADLESS)
+            self._apply_state()
+            return False
+        self._hl_proc = proc
+        threading.Thread(target=self._headless_read, args=(agent, proc, session, route),
+                         daemon=True).start()
+        return True
+
+    def _headless_read(self, agent, proc, session: str, route: str) -> None:
+        from ..adapters import END, Turn
+        st = Turn(session=session)
+        # Drain diagnostics concurrently. A full stderr pipe stalls stdout forever.
+        from collections import deque
+        errors = deque(maxlen=1)
+        drain = threading.Thread(target=errors.extend, args=(proc.stderr,), daemon=True)
+        drain.start()
+        for line in proc.stdout:
+            if self._hl_proc is not proc:
+                break
+            for ev in agent.parse(line, st):
+                if ev.get("kind") != "turn_end":
+                    self._on_event(self.HEADLESS, ev)
+        proc.wait()
+        drain.join(timeout=0.2)
+        if self._hl_proc is not proc:
+            return
+        if st.session and not st.error and not proc.returncode:
+            self._hl_save(route, st.session)
+        if proc.returncode and not st.error:
+            st.error = (errors[-1].strip()[:300] if errors else "") or "Agent stopped."
+        if st.error:
+            self.dash.hub.send_threadsafe({"t": "error",
+                                           "msg": f"{agent.label}: {st.error}"})
+            self._on_event(self.HEADLESS, {"kind": "assistant",
+                           "text": f"{agent.label} could not answer. Check the model and login on your Mac."})
+        self._on_event(self.HEADLESS, END)
+        self._apply_state()
+
+    def _local_answer(self, text):
+        """Exact read-only questions can be answered before starting an agent."""
+        question = " ".join((text or "").casefold().split()).rstrip(".?!")
+        if question in {"which project is open", "what project is open"}:
+            from pathlib import Path
+            cwd = Path(self.dash.focused_cwd())
+            return f"The focused folder is {cwd.name or cwd}."
+        if question in {"which agent am i using", "what agent am i using"}:
+            from .. import adapters
+            agent = adapters.get(self.voice_agent())
+            return f"Your voice agent is {agent.label}." if agent else "No voice agent is installed."
+        return ""
+
     def submit_remote(self, text: str, sink, speak_on_mac: bool = False,
                       progress=None, stream=None) -> bool:
         """A turn from your phone: same session, same memory, answer sent back.
@@ -702,7 +897,41 @@ class VoiceLoop:
         """
         hb = getattr(self.dash, "hands", None)
         if hb is not None and hb.take_spoken(text, by="phone"):
-            return True                  # an approval; the open turn carries on
+            sink("Decision received.")
+            return True
+
+        def deliver(answer):
+            try:
+                if stream:
+                    stream(answer)
+            finally:
+                sink(answer)
+            if speak_on_mac:
+                self._say(answer)
+
+        drive = getattr(self.dash, "drive", None)
+        if drive and drive.submit(text, deliver, progress):
+            return True
+        from . import quick_actions
+        if quick_actions.start(text, deliver, self._mac_cancel):
+            return True
+        answer = self._local_answer(text)
+        if answer:
+            deliver(answer)
+            return True
+        if self.headless():
+            with self._remote_lock:
+                old = self._remote.pop(self.HEADLESS, None)
+                self._remote[self.HEADLESS] = _Remote(sink, speak_on_mac, progress, stream)
+            if old is not None:
+                old.deliver("(interrupted by your next message)")
+            if self.submit_text(text):
+                return True
+            with self._remote_lock:
+                r = self._remote.pop(self.HEADLESS, None)
+            if r is not None:
+                r.deliver("That did not reach the agent on the Mac.")
+            return False
         pane = self.dash.panes.target_pane()
         if pane is None or not pane.pty.alive:
             sink("Your clone's session is not running on the Mac. Open Leel there, "
@@ -749,6 +978,19 @@ class VoiceLoop:
         hb = getattr(self.dash, "hands", None)
         if hb is not None and hb.take_spoken(text):
             return True
+
+        drive = getattr(self.dash, "drive", None)
+        if drive and drive.submit(text, self._say):
+            return True
+        from . import quick_actions
+        if quick_actions.start(text, self._say, self._mac_cancel):
+            return True
+        answer = self._local_answer(text)
+        if answer:
+            self._say(answer)
+            return True
+        if self.headless():
+            return self._headless_submit(text)
 
         pane = self.dash.panes.target_pane()
         if pane is None or not pane.pty.alive:
@@ -800,6 +1042,15 @@ class VoiceLoop:
 
     # ---- the microphone -------------------------------------------------
 
+    def _open_mic(self) -> None:
+        try:
+            self._mic_run()
+        except Exception:
+            self.dash.hub.send_threadsafe({
+                "t": "error",
+                "msg": "Voice input could not start. Check Microphone access in System Settings."
+            })
+
     def _mic_run(self) -> None:
         """Capture audio only while the key is held.
 
@@ -835,6 +1086,8 @@ class VoiceLoop:
 
         with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="float32",
                             blocksize=MIC_BLOCK, callback=cb):
+            if not self.ptt_held:
+                self.dash.emit("status", "Microphone ready. Hold space again to talk.")
             self._pump(audio_q)
 
     def _pump(self, audio_q) -> None:
@@ -910,6 +1163,8 @@ class VoiceLoop:
             return
         self._transcribing = True
         self._apply_state()
+        from . import quick_actions
+        quick_actions.warm()
         try:
             text, _ = self.stt.transcribe(utt)
         except Exception as e:                          # noqa: BLE001

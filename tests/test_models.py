@@ -105,6 +105,37 @@ def test_progress_reaches_the_total(tmp_path, asset):
     assert [d for d, _ in seen] == sorted(d for d, _ in seen)   # never goes backwards
 
 
+def test_the_window_bar_never_passes_the_total(tmp_path, asset, monkeypatch):
+    """The one bar the window draws must end at the total, not past it.
+
+    The last callback for a file arrives after it is renamed into place, when
+    status() already counts it as present. Adding that file's bytes on top of
+    "already on disk" made a fresh install read "651 MB of 365 MB".
+    """
+    import time
+    monkeypatch.setattr(models, "MODELS", tmp_path)
+    monkeypatch.setattr(models, "wanted", lambda size=None: (asset,))
+    monkeypatch.setattr(models.Downloader, "EMIT_EVERY", 0.0)
+
+    class Dash:
+        def __init__(self):
+            self.sent = []
+
+        def emit_raw(self, m):
+            self.sent.append(m)
+
+    dash = Dash()
+    dl = models.Downloader(dash)
+    assert dl.start(include_whisper=False)["ok"]
+    deadline = time.time() + 10
+    while dl.running and time.time() < deadline:
+        time.sleep(0.01)
+    bars = [m for m in dash.sent if m["t"] == "models.progress"]
+    assert bars and bars[-1]["allDone"] == len(BODY)
+    assert all(m["allDone"] <= m["allTotal"] for m in bars)
+    assert dash.sent[-1]["t"] == "models.done" and dash.sent[-1]["ok"]
+
+
 # ---- stopping in the middle ----------------------------------------------
 
 def test_resumes_from_a_part_file(tmp_path, asset):
@@ -371,3 +402,14 @@ def test_the_launcher_execs_and_pins_the_architecture():
     assert 'exec "$PY" -m leel voice' in launcher
     assert "hw.optional.arm64" in launcher, "arch must be pinned truthfully"
     assert "exec arch -" in launcher
+
+
+def test_missing_transcriber_is_not_reported_as_ready(monkeypatch, capsys):
+    from leel.voice import models_cli
+    monkeypatch.setattr(models, "status", lambda: {
+        "dir": "models", "ready": True, "items": [], "missing": 0, "missingBytes": 0})
+    monkeypatch.setattr(models, "whisper_status", lambda: {"present": False, "mb": 480})
+    models_cli.main([])
+    out = capsys.readouterr().out
+    assert "everything the voice needs is here" not in out
+    assert "leel models --fetch --whisper" in out

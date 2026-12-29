@@ -303,3 +303,11 @@ def test_onboarding_uses_the_same_isolation(fake, tmp_path):
     assert [f["source"] for f in report["failed_sources"]] == ["b-bad"]
     assert report["extractor_failed"] is False
     assert is_consolidated(a) and is_consolidated(c) and not is_consolidated(b)
+
+
+def test_extractor_cannot_redirect_provenance(monkeypatch):
+    monkeypatch.setattr(cs, "_extract_one", lambda *args: (
+        [{"provenance": "different-session"}], None))
+    candidates, error = cs.extract_reason("source text", "actual-session", "")
+    assert error is None
+    assert candidates[0]["provenance"] == "actual-session"

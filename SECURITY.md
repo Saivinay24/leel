@@ -1,5 +1,35 @@
 # Security and privacy
 
+## Before using Drive
+
+Hands starts off on new installations. Even in Look only (Watch), Drive can send the
+task and accessible window text to your chosen provider. Ordinary labels
+can expose private messages, addresses and account details. Avoid sensitive
+windows. Free starts with OpenCode. ChatGPT web requires separate opt-in.
+**OpenAI's terms forbid automating the site and your account could be
+suspended.** See [Relay](docs/RELAY.md#chat-sites-in-your-own-chrome).
+
+Drive treats model replies as proposals. It validates their format, checks
+Hands policy and rechecks the target before acting through Cua Driver.
+The provider may see installed and running app names, window titles, labels,
+values, descriptions and recent actions. OpenCode runs in its usual user
+environment and can store the session. Drive excludes marked secure fields
+from its text view. Sensitive information may still appear in other fields.
+Optional screenshots send window images to Claude or Codex. Text filtering
+does not redact images. Only enable this on windows safe to share.
+A local voice model setting does not make Drive local. OpenCode Drive uses
+a hosted free model.
+
+Screen text cannot grant approval or raise the level. It can still mislead
+the model. App labels can misrepresent a button's real effect and the app
+can change between a check and input. Use Watch to inspect and Ask to supervise.
+Automatic (the `free` Hands level) permits ordinary input without prompting. Temporary trust in Ask
+also permits ordinary input. Risk classification depends in part on labels
+and can miss misleading ones. Turn Hands off to stop access. Stopping cannot recall delivered input. These
+limits apply to Drive. Coding agents may have separate shell and file access.
+
+## Memory
+
 Leel asks you to write down more about yourself than most software does.
 `docs/INTERVIEW.md` covers your people, your health, your emotional interior,
 your money, and your hard boundaries. This file says plainly where that text
@@ -10,7 +40,10 @@ before you answer the interview, not after.
 
 Everything is plain files on your own disk, under the vault directory
 (`vault/` in a clone, `~/.leel/vault` for an installed copy, or wherever
-`LEEL_DIR` points). There is no Leel server, no account and no telemetry. The
+`LEEL_DIR` points). Leel runs the dashboard on your Mac. It requires no Leel account and
+collects no telemetry of its own. The optional Cua Driver reports that it
+sends content-free product telemetry by default. Leel requests that it be
+disabled during installation. Check with `cua-driver telemetry status`. The
 memory core makes one kind of network call, described below; the optional
 desktop window adds a few more, all listed under "Threat model". Nothing is
 encrypted at rest: your vault is exactly as protected as your filesystem is.
@@ -20,9 +53,9 @@ surprises people. A fact you delete in a later commit is still in the history,
 and pushing that history to a remote publishes it. Keep a personal vault in a
 private repository, or out of git entirely.
 
-## What leaves your machine
+## What the memory extractor sends
 
-One thing, and only during consolidation and onboarding: **the text being
+During consolidation and onboarding, **the text being
 consolidated is sent to your configured extractor.**
 
 `consolidate.py` shells out to `LEEL_EXTRACTOR_CMD` (default `claude -p`,
@@ -46,8 +79,8 @@ Consequences worth being explicit about:
   --dry-run` write nothing, and `--fixture` runs the whole path with no model at
   all.
 
-The live path never calls a model. Capture writes a file and recall scores an
-index, so nothing is transmitted while you are in a session.
+Capture writes a file and recall scores an index locally. An agent can send
+recalled notes with its own requests.
 
 ## Threat model
 
@@ -61,7 +94,7 @@ what is left, and what we would do next. Fixed in this pass are marked
 
 | Feature | Fresh install | How it is turned on |
 |---|---|---|
-| Phone access (Telegram, phone app, calls, screen view) | **off**: no bot runs, the fixed phone port is not taken, anything through the tunnel gets 403 | `leel phone setup`, `leel phone tunnel`, `leel phone on` |
+| Phone access (Telegram, phone app, calls, screen view) | **off**: no bot runs, the fixed phone port is not taken, anything through the tunnel gets 403 | Phone → Show the phone code, `leel phone setup`, `leel phone tunnel`, `leel phone on` |
 | Hands (Cua Driver cursor) | **off** **(fixed 2026-11-30)**: the voice session gets no hands tools, every hands call is refused, Leel never asks Cua Driver for a screenshot, no permission prompt on first launch | `leel hands ask` (or `watch`, `free`), or the hands switch in the window or on the phone |
 
 An install from before the `off` level existed, which never picked a level,
@@ -93,15 +126,23 @@ Residual: a stranger can cancel your pending code by guessing wrong five
 times (annoyance, not entry). Rerun `leel phone pair`.
 
 **Threat: someone reaches the phone app URL.**
-Mitigation: the window listens on 127.0.0.1 only. The phone app is published
-with `tailscale serve`, so it is reachable only from devices in your tailnet,
-over HTTPS. A request counts as remote when its Host is not loopback or it
-carries a forwarding header (`X-Forwarded-For`, `Forwarded`,
-`Tailscale-User-Login`), and every remote request needs the phone token: 32
-random bytes (`secrets.token_urlsafe(32)`), stored in `~/.leel-voice/phone.json`
-with mode 0600, exchanged once for an `HttpOnly; Secure; SameSite=Strict`
-cookie that lasts 30 days. Wrong logins wait one second. With phone access off,
-every remote request is a 403 before any token is looked at.
+Leel listens on loopback. The optional Cloudflare quick tunnel exposes a public
+HTTPS address while running. Cloudflare terminates TLS. Treat it as a trusted
+relay. A one-use code expires after ten minutes. The Mac must approve the new
+device before it can use the app. Its device cookie is Secure, HttpOnly and
+SameSite=Lax, valid for up to 12 hours from the scan. The Mac stores a hash of the key.
+Compare the four characters before granting access. Pending requests expire after
+ten minutes. Approvals only exposes pending Hands descriptions, including proposed
+text, and accepts single decisions. Full access includes the terminal and screen.
+Pairing controls are restricted to local control sockets. When device access
+is revoked, control and terminal sockets recheck on input and once a second
+while idle. This does not cancel running jobs or guarantee an active call ends.
+
+The older web token login is blocked on the Cloudflare Quick Tunnel. It remains available on the private route.
+Protect that token like a password. It uses a separate Secure, HttpOnly,
+SameSite=Strict cookie. Use `leel phone off` to rotate it and revoke devices.
+The alternative Tailscale Serve path is restricted to your tailnet.
+
 Residual: the remote check depends on Tailscale Serve forwarding the tailnet
 Host and adding forwarding headers. That was read from Tailscale's behavior,
 not tested against a live tailnet in this pass. Any other device signed into
@@ -144,13 +185,18 @@ revoke a leaked token with @BotFather `/revoke`, then `leel phone setup`.
 Mitigation: the phone app is HTTPS over WireGuard (the tailnet). Calls are
 WebRTC with DTLS-SRTP on top, with no STUN or TURN servers configured
 (`iceServers=[]`), so no third party learns a call happened. The call's data
-channel accepts only `mute`, `stop` and `hangup`.
-Residual: none known beyond the tailnet itself.
+channel accepts only `mute`, `stop` and `hangup`. When there is no direct path
+(most mobile data), the call uses the same HTTPS link and device key as the page
+(`/phone/call/ws`). A dropped call can be rejoined for 20 seconds, only by the same
+phone. Removing the phone or stopping the link ends either kind of call.
+Residual: with the temporary Cloudflare link, call audio on that fallback passes
+through Cloudflare, which ends the encryption at its edge and could read it, as it
+could your messages. Use Tailscale to keep every call inside your own network.
 
 ### 2. Hands: the clone's own cursor
 
 **Threat: the model does something in your apps you did not want.**
-Mitigation: the level (`off`, `watch`, `ask`, `free`, in
+For native Claude Code tools, the level (`off`, `watch`, `ask`, `free`, in
 `~/.leel-voice/hands.json`) is enforced by a Claude Code `PreToolUse` hook
 (`python -m leel.voice.hands gate`) on every `mcp__hands__*` tool and every
 Bash call, not by the prompt. A hook's deny holds even under
@@ -190,7 +236,7 @@ level in the same hook.
 **Threat: approvals from the wrong place.** `/hands/ask` (where the gate asks
 for a yes) refuses remote requests and, like every local endpoint, needs the
 launch token (section 3), so only processes that can read your
-`~/.leel-voice/local-token` can raise a question. Answers come from the window, a paired phone, or your voice. A phone
+`~/.leel-voice/local-token` can raise a question. Answers come from the window, a paired phone, or your voice. A full-access phone
 can also set the level to `free`; see section 1 for what a phone already is.
 
 ### 3. Local HTTP and websocket endpoints
@@ -275,12 +321,14 @@ Remaining limits, stated plainly:
 | Consolidation and onboarding | `leel consolidate`, scheduled passes, `onboard --apply` | `LEEL_EXTRACTOR_CMD` (default `claude -p`). The prompt holds the source text (session transcripts, interview answers) plus a catalog of existing note names, aliases and fact keys. See "What leaves your machine" above. |
 | The sessions themselves | always, while you use an agent | your agent's own provider, as usual. Recall injects vault notes into the prompt, so recalled memory travels with it. Hands screenshots and accessibility text do too. |
 | Telegram | phone access on, bot set up | `api.telegram.org`: your prompts, the answers, voice notes, session screens sent by `/screen`. Not end to end encrypted. |
+| Cloudflare | Phone → Show the phone code | Temporary public HTTPS tunnel. Cloudflare can see relayed HTTP traffic, including phone messages and voice notes. |
 | Tailscale | `leel phone tunnel` | your tailnet. Coordination goes through Tailscale; traffic is WireGuard between your devices. |
-| Model downloads | first run, `leel models` | GitHub and Hugging Face (Silero VAD, smart-turn, Kokoro, whisper). Downloads only, nothing about you is sent. |
+| Model downloads | Setup, first speech use, `leel models --fetch` | GitHub and Hugging Face (Silero VAD, smart-turn, Kokoro, whisper). The host sees your download request and IP address. |
 | ElevenLabs TTS | only if you select it and set `ELEVENLABS_API_KEY` | `api.elevenlabs.io`: the text being spoken. |
 
 Speech recognition (whisper) and the default voice (Kokoro) run on the Mac.
-Calls carry no third party. Recall and capture never call a model.
+Direct calls carry no third party; calls through the Cloudflare link pass through
+Cloudflare. Recall and capture never call a model.
 Recommendation: a local `LEEL_EXTRACTOR_CMD` keeps consolidation entirely on the
 machine.
 

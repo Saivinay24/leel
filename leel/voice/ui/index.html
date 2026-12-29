@@ -4,11 +4,11 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' width='16' height='16' role='img' aria-label='leel'%3E%3Ctitle%3Eleel%3C/title%3E%3Crect width='16' height='16' rx='3.2' fill='#08090b'/%3E%3Cg fill='#ecd79b'%3E%3Crect x='1.5' y='3' width='1.5' height='10'/%3E%3Crect x='13' y='3' width='1.5' height='10'/%3E%3C/g%3E%3Cg fill='none' stroke='#ecd79b' stroke-width='1.2'%3E%3Cpath d='M7.100 7.6A1.55 1.55 0 1 0 6.439 8.870'/%3E%3Cpath d='M3.485 7.6H7.615'/%3E%3Cpath d='M12.000 7.6A1.55 1.55 0 1 0 11.339 8.870'/%3E%3Cpath d='M8.385 7.6H12.515'/%3E%3C/g%3E%3C/svg%3E">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mem</title>
+<title>Leel</title>
 <link rel="stylesheet" href="/ui/vendor/xterm.css">
 <link rel="stylesheet" href="/ui/style.css">
 </head>
-<body>
+<body class="driving">
 
 <!--
   Three columns, and the split is by question rather than by feature:
@@ -108,6 +108,34 @@
 
   <!-- ------------------------------------------------------------- centre -->
   <main id="centre">
+    <!-- SIMPLE VIEW: where you are, how to go somewhere else, and nothing more.
+         The folder is the first thing on screen because every session, every
+         resumed conversation and every voice command acts IN it. -->
+    <div class="here-bar" id="here-bar">
+      <button class="hb-menu" id="hb-menu" type="button" aria-label="Menu" title="Menu: settings, memory, everything else">
+        <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="menu-flag" id="hb-flag" hidden></span>
+      </button>
+      <div class="hb-where">
+        <span class="hb-name" id="hb-name">No folder</span>
+        <span class="hb-path" id="hb-path"></span>
+      </div>
+      <button class="btn-ghost hb-btn" id="hb-sessions" type="button" title="Sessions in this folder">Sessions</button>
+      <button class="btn-ghost hb-btn" id="hb-folder" type="button" title="Work in another folder">Change folder</button>
+      <button class="btn-solid hb-btn" id="hb-new" type="button" title="New session in this folder, with the agent picked above">New session</button>
+    </div>
+    <!-- Opening a folder asks one question: carry on, or start fresh. -->
+    <section class="chooser" id="chooser" hidden aria-label="Sessions in this folder">
+      <div class="ch-head">
+        <span class="ch-title" id="ch-title">Pick up where you left off</span>
+        <button class="lnk" id="ch-close" type="button" hidden>close</button>
+      </div>
+      <button class="ch-new" id="ch-new" type="button">
+        <span class="ch-plus" aria-hidden="true">+</span>
+        <span>Start a new session here</span>
+      </button>
+      <ul class="ch-list" id="ch-list"></ul>
+    </section>
     <div id="rail-panes">
       <span class="rail-k">sessions</span>
       <span class="rail-n" id="pane-count">0</span>
@@ -161,6 +189,11 @@
          belongs on the voice column because that is what it acts on, and at
          the top because the reason you reach for it (someone walked in) never
          gives you time to go looking. -->
+    <nav class="drive-nav" aria-label="Workspace">
+      <button type="button" id="drive-task" aria-pressed="true">Drive Mac</button>
+      <button type="button" id="drive-code" aria-pressed="false">Coding sessions</button>
+      <button type="button" id="drive-menu">Settings</button>
+    </nav>
     <div class="voice-top">
       <button class="mute-btn" id="btn-mute" type="button" aria-pressed="false"
               title="Mute the voice: it keeps listening and working, it just stops talking">
@@ -189,12 +222,12 @@
          free = it just acts. Sending, buying, deleting and passwords are
          asked about at every level. -->
     <div class="hands" title="Hands: how much the AI may do on its own">
-      <div class="hands-head"><span class="hands-k">hands</span> <span class="hands-desc" id="hands-desc"></span></div>
+      <div class="hands-head"><span class="hands-k">Mac access</span> <span class="hands-desc" id="hands-desc"></span></div>
       <div class="hands-seg" id="hands-seg" role="radiogroup" aria-label="Hands: how much the AI may do on its own">
         <button type="button" role="radio" data-lv="off" title="No cursor: it cannot see or use your apps">off</button>
-        <button type="button" role="radio" data-lv="watch" title="Look and point only">watch</button>
-        <button type="button" role="radio" data-lv="ask" title="Ask before every action">ask</button>
-        <button type="button" role="radio" data-lv="free" title="Act without asking (risky things still ask)">free</button>
+        <button type="button" role="radio" data-lv="watch" title="Look and point only">Look only</button>
+        <button type="button" role="radio" data-lv="ask" title="Ask before every action">Ask first</button>
+        <button type="button" role="radio" data-lv="free" title="Act without asking (risky things still ask)">Automatic</button>
       </div>
     </div>
 
@@ -229,23 +262,40 @@
          something you half-caught, the only way to know is to read it back —
          so everything said in either direction stays here. -->
     <ol class="chat" id="chat" aria-live="polite" aria-label="Conversation">
-      <li class="chat-empty" id="chat-empty">Hold space and say something.</li>
+      <li class="chat-empty" id="chat-empty">Try a safe first task. See which apps are open without reading their contents.</li>
     </ol>
 
+    <section id="drive-start" aria-label="Things to try">
+      <button type="button" id="drive-example" class="btn-solid">What apps are open?</button>
+      <div id="drive-more" role="group" aria-label="Try one of these next" hidden>
+        <span>Try next:</span>
+        <button type="button">Open Calculator</button>
+        <button type="button">Show the tabs in Safari</button>
+        <button type="button">Open the Downloads folder in Finder</button>
+      </div>
+    </section>
+    <div class="drive-controls">
+      <button type="button" id="drive-stop" title="Escape twice" hidden>Stop</button>
+      <button type="button" id="drive-power" aria-haspopup="dialog">Choose what powers Leel</button>
+      <span id="drive-web" role="status" hidden>Web chat is on</span>
+    </div>
+    <label id="drive-q" for="prompt-input">What should I do on your Mac?</label>
     <form class="prompt" id="prompt-form" autocomplete="off">
       <span class="prompt-caret" aria-hidden="true">&rsaquo;</span>
-      <input id="prompt-input" type="text" placeholder="Type, or hold space"
-             aria-label="Message to your clone">
+      <input id="prompt-input" type="text" placeholder="Type it here, or hold space and talk"
+             aria-label="What should I do on your Mac?">
       <button class="mic" id="mic-btn" type="button" aria-pressed="false"
-              aria-label="Hold to talk" title="Hold to talk">
+              aria-label="Hold to talk. Microphone access lets Leel transcribe speech locally." title="Hold to talk. Allow microphone access for local transcription.">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <rect x="9" y="3" width="6" height="11" rx="3"></rect>
           <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"></path>
           <line x1="12" y1="18" x2="12" y2="21"></line>
         </svg>
       </button>
+      <button id="drive-send" class="btn-solid" type="submit">Go</button>
     </form>
-
+    <label id="drive-images" hidden><input type="checkbox" id="drive-image">
+      Allow window screenshots for this task. Your provider could see private details.</label>
     <div class="prompt-mode">
       <!-- Dispatching is a MODE of this prompt, not a second text box. -->
       <label class="pm-opt" title="Run it as its own background session in a fresh worktree">
@@ -257,6 +307,61 @@
   </aside>
 
 </div>
+
+<dialog id="power" aria-labelledby="power-title">
+  <form id="power-form">
+    <h2 id="power-title">What should power Leel?</h2>
+    <p>Leel needs an AI to understand what you ask. The one you pick receives your
+      request and the text Leel reads from your apps. You can change it anytime.</p>
+    <fieldset>
+      <legend>Pick one</legend>
+      <label><input type="radio" name="power" value="claude" required>
+        <span><b>Claude</b> <small id="power-claude">Checking…</small>
+          <span class="power-what">An AI made by Anthropic. Uses your Claude plan, or you pay Anthropic for what you use.</span></span></label>
+      <label><input type="radio" name="power" value="codex">
+        <span><b>Codex</b> <small id="power-codex">Checking…</small>
+          <span class="power-what">An AI made by OpenAI. Uses your ChatGPT plan, or you pay OpenAI for what you use.</span></span></label>
+      <label><input type="radio" name="power" value="opencode">
+        <span><b>Free</b> <small id="power-opencode">Checking…</small>
+          <span class="power-what">Free AI models through an app called OpenCode. No account and nothing to pay. It has usage limits.</span></span></label>
+    </fieldset>
+    <details id="web-choice" hidden>
+      <summary>Optional: use chat websites in Chrome instead (off unless you turn it on)</summary>
+      <p>This types your requests into chat websites in the Chrome you are signed in to,
+        and sends the text Leel reads from your apps to the company behind each site.
+        Each site's own limits apply. When one runs out, Leel moves to the next one you ticked.</p>
+      <p id="power-web-warn"><b>Warning:</b> These sites' terms forbid automating them. Your account could be suspended.</p>
+      <label><input type="checkbox" id="power-web" aria-describedby="power-web-warn"> I understand. Use web chat for Drive</label>
+      <div id="web-sites" hidden>
+        <p>Tick the sites to use. Sign in to each one in Chrome yourself: Leel never sees your password.</p>
+        <ul id="web-list"></ul>
+        <button type="button" id="web-check" class="btn-ghost">Check which are signed in</button>
+        <button type="button" id="web-connect" class="btn-ghost" hidden>Connect Chrome</button>
+        <p role="status" id="web-status"></p>
+      </div>
+    </details>
+    <p role="status" id="power-next">Checking what’s ready on this Mac…</p>
+    <button type="button" id="power-install" class="btn-solid" hidden>Install</button>
+    <menu>
+      <button type="button" id="power-later" class="btn-ghost">Later</button>
+      <button type="button" id="power-check" class="btn-ghost">Check again</button>
+      <button type="submit" id="power-save" class="btn-solid" disabled>Continue</button>
+    </menu>
+  </form>
+</dialog>
+
+<script>
+  if (document.body.classList.contains("first-run")) document.getElementById("power").showModal();
+</script>
+<dialog id="drive-permission" aria-labelledby="permission-title" aria-describedby="permission-note">
+  <h2 id="permission-title">How much may Leel do on your Mac?</h2>
+  <p id="permission-note" role="status"></p>
+  <menu>
+    <button type="button" id="permission-cancel" class="btn-ghost">Cancel</button>
+    <button type="button" id="permission-look" class="btn-ghost">Look only</button>
+    <button type="button" id="permission-next" class="btn-solid">Ask first</button>
+  </menu>
+</dialog>
 
 <!-- projects -->
 <dialog id="proj-dlg">
@@ -390,6 +495,7 @@
     <button type="button" data-tab="rules"    role="tab">Rules</button>
     <button type="button" data-tab="health"   role="tab">Health<span class="tab-flag" id="health-flag" hidden></span></button>
     <button type="button" data-tab="voice"    role="tab">Voice</button>
+    <button type="button" data-tab="phone"    role="tab">Phone</button>
     <button type="button" data-tab="defaults" role="tab">Defaults</button>
     <button type="button" data-tab="keys"     role="tab">Keys</button>
   </nav>
@@ -412,6 +518,22 @@
       <p class="s-blurb" id="mdl-what">Hearing, turn-taking and the voice
         itself. They are downloaded once and live on this machine; nothing is
         sent anywhere to use them.</p>
+      <!-- THE VOICE, CHOSEN HERE. Size first, because not every laptop has
+           350 MB to spare; then which voice and how fast, with a button to
+           hear it. Everything else about voice lives in the menu. -->
+      <div class="ob-voice" id="ob-voice">
+        <div class="ob-sizes" id="ob-sizes" role="radiogroup" aria-label="Voice download size"></div>
+        <div class="ob-row ob-k">
+          <label class="ob-lab" for="ob-voice-pick">Voice</label>
+          <select id="ob-voice-pick" aria-label="Voice"></select>
+        </div>
+        <div class="ob-row ob-k">
+          <label class="ob-lab" for="ob-speed">Speed</label>
+          <input id="ob-speed" type="range" min="0.6" max="2" step="0.01" aria-label="Speaking speed">
+          <span class="ob-speed-val" id="ob-speed-val"></span>
+          <button class="btn-ghost" id="ob-hear" type="button">Hear it</button>
+        </div>
+      </div>
       <ul class="mdl-list" id="mdl-list"></ul>
       <div class="mdl-bar" id="mdl-bar" hidden><i></i></div>
       <div class="s-acts">
@@ -433,9 +555,22 @@
         <span class="iv-card-name">Set up your memory</span>
         <span class="iv-card-n" id="setup-state"></span>
       </div>
-      <p class="s-blurb" id="setup-what">Reads the coding sessions already on
-        this machine, distils them into lasting facts, and wires the result
-        into every agent you have. Asks you nothing.</p>
+      <p class="s-blurb" id="setup-what">Pick the coding sessions you
+        want it to learn from. They are distilled into lasting facts and wired
+        into every agent you have.</p>
+      <!-- The picker. Every session on this machine, grouped by project, so
+           the first thing a new user sees is their own history and a choice,
+           not a silent import of whatever was newest. -->
+      <div class="pick" id="setup-pick">
+        <div class="pick-head">
+          <span class="pick-count" id="pick-count">Finding your sessions…</span>
+          <span class="pick-bulk">
+            <button class="lnk" id="pick-all" type="button">all</button>
+            <button class="lnk" id="pick-none" type="button">none</button>
+          </span>
+        </div>
+        <ul class="pick-list" id="pick-list"></ul>
+      </div>
       <div class="s-acts">
         <button class="btn-solid" id="setup-all" type="button">Set it up</button>
         <span class="s-cost" id="setup-cost"></span>
@@ -552,13 +687,39 @@
       <p><b>Hold to talk.</b> It listens only while you hold the space bar, the
         mic button, or the orb. Pressing also stops it mid-sentence, so
         interrupting and answering are the same gesture.</p>
-      <p><b>It follows you.</b> Your voice goes to whichever session you last
-        clicked. Click a project terminal and you are talking to that one, in
-        that repo, with its context.</p>
+      <p><b>It goes where you point it.</b> Your voice talks to your clone
+        until you press the &#9673; button in a terminal's header. From then on
+        you are talking to that session, in that folder, with its context.
+        Clicking a terminal to type in it does not move the voice.</p>
     </div>
   </section>
 
   <section class="tab-body" data-panel="defaults" hidden>
+    <label class="fld">
+      <span>Your voice runs on</span>
+      <div class="seg" id="vagent-seg"></div>
+    </label>
+    <p class="hint-line">The coding agent that hears you and answers. Free agents
+      like OpenCode work with no subscription. Auto picks Claude Code if it is
+      here, otherwise the first free one.</p>
+    <label class="fld">
+      <span>Mac app for direct commands</span>
+      <input id="macTarget" type="text" maxlength="80" placeholder="Exact app name, e.g. Safari" spellcheck="false">
+    </label>
+    <p class="hint-line">Open one window of this app. With Hands on Ask, say “Mac, list controls” or “Mac, click Search”. For a model translation say “Mac, plan” and your instruction. This sends the instruction to the selected Codex or OpenCode model. Clear this field to disable.</p>
+    <label class="fld">
+      <span>Codex voice model</span>
+      <input id="codexVoiceModel" list="codex-models" type="text" maxlength="160" placeholder="Codex default" spellcheck="false">
+    </label>
+    <label class="fld">
+      <span>OpenCode voice model</span>
+      <input id="opencodeVoiceModel" list="opencode-models" type="text" maxlength="160" placeholder="Built-in free model" spellcheck="false">
+    </label>
+    <datalist id="codex-models"></datalist>
+    <datalist id="opencode-models"></datalist>
+    <button type="button" class="btn-ghost" id="voice-discover">Find available models</button>
+    <p class="hint-line" role="status" id="discovery-status"></p>
+    <p class="hint-line">Choose the agent above. Enter an ID from Codex /model or opencode models, then press Enter. For local Llama, use the exact ollama/… ID. Changing models starts a separate conversation. Memory import has its own provider.</p>
     <label class="fld">
       <span>Model for new sessions</span>
       <div class="seg" id="model-seg"></div>
@@ -575,6 +736,27 @@
     </label>
     <p class="hint-line">Bigger hears you better and takes longer. Changing this
       needs a restart.</p>
+  </section>
+
+  <section class="tab-body" data-panel="phone" hidden>
+    <p class="s-blurb">See what your agent is doing and talk to it from your
+      phone. No account and nothing to install on the phone: scan the code,
+      then allow that phone here. Cloudflare relays this temporary link.
+      Match the code before approving. Full access includes terminal commands. Grants expire after 12 hours.</p>
+    <p class="hint-line" id="ph-state">Off.</p>
+    <div class="ph-acts">
+      <button class="btn-solid" id="ph-start" type="button">Show the phone code</button>
+      <button class="btn-ghost" id="ph-stop" type="button" hidden>Stop link</button>
+      <button class="btn-ghost" id="ph-new" type="button" hidden>New code</button>
+      <button class="btn-ghost" id="ph-copy" type="button" hidden>Copy link</button>
+    </div>
+    <div class="ph-qr" id="ph-qr" hidden></div>
+    <p class="hint-line" id="ph-how" hidden>Scan with your phone's camera. Each code
+      works once, for ten minutes. A phone that opens it waits until you allow it here.</p>
+    <h3 class="ph-h">Phones</h3>
+    <ul class="ph-devs" id="ph-devs"><li class="none">None yet.</li></ul>
+    <p class="hint-line">Want a permanent private link instead? Tailscale works too:
+      <code>leel phone tunnel</code>.</p>
   </section>
 
   <section class="tab-body" data-panel="keys" hidden>
@@ -703,6 +885,14 @@
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="ph-ask" class="ph-ask" role="alertdialog" aria-live="assertive" hidden>
+  <p id="ph-ask-t">Allow this phone?</p>
+  <div class="ph-acts">
+    <button class="btn-solid" id="ph-allow" type="button">Approvals only</button>
+    <button class="btn-ghost" id="ph-agent" type="button">Full access</button>
+    <button class="btn-ghost" id="ph-deny" type="button">Deny</button>
+  </div>
+</div>
 
 <script src="/ui/vendor/xterm.js"></script>
 <script src="/ui/vendor/addon-fit.js"></script>

@@ -11,6 +11,10 @@ devices: there is no server in the middle, no SIM, no carrier, no paid voice
 API. Over Tailscale the path is your own encrypted tailnet, and WebRTC
 encrypts the call again on top (DTLS-SRTP), the way FaceTime does.
 
+Mobile networks usually block that direct path. Then the phone sends the call
+through the link its page already uses (call_link.py): same ears, same mouth,
+a different wire. `Talk` is what the two kinds of call share.
+
 What happens on the Mac, per call:
 
     phone mic ─▶ 16 kHz ─▶ Silero VAD ─▶ utterance ─▶ whisper ─▶ the clone
@@ -156,25 +160,23 @@ def _out_track_class():
 # one call
 # --------------------------------------------------------------------------
 
-class Call:
-    """One phone call. Owns the peer connection, the ears and the mouth.
+class Talk:
+    """A conversation with the phone, whatever carries the audio. Owns the ears
+    and the mouth; a subclass provides `out` (48 kHz speech in, see VoiceOut),
+    `_send_now` and `_hang_up`.
 
     `voice` is the dashboard's VoiceLoop (for submit_remote and its loaded
     models); `vad` / `stt` / `synth` can be injected so tests run without
     models."""
 
-    def __init__(self, dash, *, vad=None, stt=None, synth=None, speak_on_mac=False,
+    barge_in_s = BARGE_IN_S
+    access = staticmethod(lambda: True)    # may the phone on this call still use Leel?
+
+    def __init__(self, dash, out, *, vad=None, stt=None, synth=None, speak_on_mac=False,
                  log_timings=True):
-        from aiortc import RTCConfiguration, RTCPeerConnection
         self.dash = dash
         self.voice = getattr(dash, "voice", None)
-        # No STUN/TURN: on a tailnet (or the same Wi-Fi) both ends can reach
-        # each other directly, and asking a public STUN server would tell a
-        # third party that a call is happening.
-        self.pc = RTCPeerConnection(RTCConfiguration(iceServers=[]))
-        self.out = _out_track_class()()
-        self.pc.addTrack(self.out)
-        self.channel = None
+        self.out = out
         self.muted = False
         self.closed = False
         self.started = time.time()
@@ -192,28 +194,7 @@ class Call:
         self._last_progress = 0.0
         self._threads: list[threading.Thread] = []
 
-        @self.pc.on("datachannel")
-        def _on_dc(ch):
-            self.channel = ch
-            ch.on("message", self._on_message)
-            self.send({"t": "state", "v": self._state})
-
-        @self.pc.on("track")
-        def _on_track(track):
-            if track.kind == "audio":
-                asyncio.ensure_future(self._consume(track))
-
-        @self.pc.on("connectionstatechange")
-        async def _on_state():
-            if self.pc.connectionState in ("failed", "closed", "disconnected"):
-                await self.close()
-
-    # ---- signalling -----------------------------------------------------
-
-    async def answer(self, sdp: str, kind: str = "offer") -> dict:
-        from aiortc import RTCSessionDescription
-        await self.pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type=kind))
-        await self.pc.setLocalDescription(await self.pc.createAnswer())
+    def _begin(self) -> None:
         # The Mac goes quiet for the call (VoiceLoop.on_phone_call), starting
         # with whatever it is saying right now.
         # Check the transcript for the answer more often while on a call: the
@@ -232,7 +213,6 @@ class Call:
             t = threading.Thread(target=fn, daemon=True, name=f"call-{fn.__name__}")
             t.start()
             self._threads.append(t)
-        return {"sdp": self.pc.localDescription.sdp, "type": self.pc.localDescription.type}
 
     async def close(self) -> None:
         if self.closed:
@@ -242,26 +222,31 @@ class Call:
         w = getattr(self.voice, "watcher", None)
         if w is not None and getattr(self, "_poll_was", None):
             w.interval = self._poll_was
+        _drain(self._frames)               # full of unheard audio, put() would block
         self._frames.put(None)
         self._say_q.put(None)
         try:
-            await self.pc.close()
+            await self._hang_up()
         except Exception:                                   # noqa: BLE001
             pass
         if getattr(self.dash, "call", None) is self:
             self.dash.call = None
 
+    async def _hang_up(self) -> None:
+        raise NotImplementedError
+
+    def _send_now(self, text: str) -> None:
+        raise NotImplementedError
+
     # ---- talking to the phone's page -------------------------------------
 
     def send(self, msg: dict) -> None:
-        """To the phone, over the call's own data channel. Thread-safe."""
-        ch = self.channel
-        if ch is None or self.closed:
+        """To the phone, over the call's own channel. Thread-safe."""
+        if self.closed:
             return
         def _go():
             try:
-                if ch.readyState == "open":
-                    ch.send(json.dumps(msg))
+                self._send_now(json.dumps(msg))
             except Exception:                               # noqa: BLE001
                 pass
         try:
@@ -286,6 +271,9 @@ class Call:
             # Stop talking, and stop the work too: the call's Escape key.
             self.out.clear()
             _drain(self._say_q)
+            drive = getattr(self.dash, "drive", None)
+            if drive is not None:
+                drive.stop()
             if self.voice is not None:
                 self.voice._interrupt_turns()
             self._set_state("listening")
@@ -294,29 +282,11 @@ class Call:
 
     # ---- ears -------------------------------------------------------------
 
-    async def _consume(self, track) -> None:
-        """Phone audio -> 16 kHz mono float frames for the ears thread. Runs on
-        the event loop, so it does nothing but convert and hand over."""
-        import av
-        import numpy as np
-        from aiortc.mediastreams import MediaStreamError
-        rs = av.AudioResampler(format="s16", layout="mono", rate=IN_RATE)
-        pending = np.zeros(0, dtype="float32")
-        while not self.closed:
-            try:
-                frame = await track.recv()
-            except MediaStreamError:
-                break
-            for f in rs.resample(frame):
-                pcm = f.to_ndarray().reshape(-1).astype("float32") / 32768.0
-                pending = np.concatenate([pending, pcm])
-            while len(pending) >= VAD_FRAME:
-                chunk, pending = pending[:VAD_FRAME], pending[VAD_FRAME:]
-                try:
-                    self._frames.put_nowait(chunk)
-                except queue.Full:
-                    pass                   # the ears fell behind; drop, never block the call
-        await self.close()
+    def _hear(self, chunk) -> None:
+        try:
+            self._frames.put_nowait(chunk)
+        except queue.Full:
+            pass                           # the ears fell behind; drop, never block the call
 
     def _load_ears(self):
         if self._vad is None:
@@ -356,7 +326,7 @@ class Call:
             if self._vad.speaking:
                 if self.out.playing:
                     over += 1
-                    if over * VAD_FRAME / IN_RATE >= BARGE_IN_S:
+                    if over * VAD_FRAME / IN_RATE >= self.barge_in_s:
                         # Barge-in: you are talking over it, so it stops.
                         self.out.clear()
                         _drain(self._say_q)
@@ -389,7 +359,7 @@ class Call:
             self._set_state("listening")
             return
         text = (text or "").strip()
-        if not text or _filler(text):
+        if not text or _filler(text) or self._is_echo(text):
             self._set_state("listening")
             return
         self._t["text"] = time.monotonic()
@@ -399,6 +369,10 @@ class Call:
         # and the ears must keep listening meanwhile (barge-in, the next thing
         # you say).
         threading.Thread(target=self.ask, args=(text,), daemon=True, name="call-ask").start()
+
+    def _is_echo(self, text: str) -> bool:
+        """Is this Leel's own voice coming back through the phone's microphone?"""
+        return False
 
     def ask(self, text: str) -> None:
         """Send words to the clone; its answer comes back as speech."""
@@ -515,6 +489,80 @@ class Call:
                 if self._t and "audio" not in self._t and "end" in self._t:
                     self._t["audio"] = time.monotonic()
                     self._report_timing()
+
+
+class Call(Talk):
+    """A direct call: one WebRTC connection between the phone and this Mac."""
+
+    def __init__(self, dash, **kw):
+        from aiortc import RTCConfiguration, RTCPeerConnection
+        super().__init__(dash, _out_track_class()(), **kw)
+        # No STUN/TURN: on a tailnet (or the same Wi-Fi) both ends can reach
+        # each other directly, and asking a public STUN server would tell a
+        # third party that a call is happening. When they cannot, call_link.py.
+        self.pc = RTCPeerConnection(RTCConfiguration(iceServers=[]))
+        self.pc.addTrack(self.out)
+        self.channel = None
+        self._listening = None        # kept, or a call that never connected is lost mid-wait
+
+        @self.pc.on("datachannel")
+        def _on_dc(ch):
+            self.channel = ch
+            ch.on("message", self._on_message)
+            self.send({"t": "state", "v": self._state})
+
+        @self.pc.on("track")
+        def _on_track(track):
+            if track.kind == "audio":
+                self._listening = asyncio.ensure_future(self._consume(track))
+
+        @self.pc.on("connectionstatechange")
+        async def _on_state():
+            if self.pc.connectionState in ("failed", "closed", "disconnected"):
+                await self.close()
+
+    async def answer(self, sdp: str, kind: str = "offer") -> dict:
+        from aiortc import RTCSessionDescription
+        await self.pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type=kind))
+        await self.pc.setLocalDescription(await self.pc.createAnswer())
+        self._begin()
+        return {"sdp": self.pc.localDescription.sdp, "type": self.pc.localDescription.type}
+
+    async def _hang_up(self) -> None:
+        if self.channel is not None and self.channel.readyState == "open":
+            # Say it was on purpose, or the phone would call straight back
+            # through the link (call_link.py).
+            self._send_now('{"t":"ended"}')
+            await asyncio.sleep(0.15)
+        await self.pc.close()
+        t = self._listening
+        if t is not None and t is not asyncio.current_task():
+            t.cancel()
+
+    def _send_now(self, text: str) -> None:
+        if self.channel is not None and self.channel.readyState == "open":
+            self.channel.send(text)
+
+    async def _consume(self, track) -> None:
+        """Phone audio -> 16 kHz mono float frames for the ears thread. Runs on
+        the event loop, so it does nothing but convert and hand over."""
+        import av
+        import numpy as np
+        from aiortc.mediastreams import MediaStreamError
+        rs = av.AudioResampler(format="s16", layout="mono", rate=IN_RATE)
+        pending = np.zeros(0, dtype="float32")
+        while not self.closed:
+            try:
+                frame = await track.recv()
+            except MediaStreamError:
+                break
+            for f in rs.resample(frame):
+                pcm = f.to_ndarray().reshape(-1).astype("float32") / 32768.0
+                pending = np.concatenate([pending, pcm])
+            while len(pending) >= VAD_FRAME:
+                chunk, pending = pending[:VAD_FRAME], pending[VAD_FRAME:]
+                self._hear(chunk)
+        await self.close()
 
 
 def _ms(t: dict, a: str, b: str):

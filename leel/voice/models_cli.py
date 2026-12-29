@@ -48,27 +48,33 @@ def main(argv=None) -> int:
 
     st = models.status()
 
+    w = models.whisper_status()
+    if not w["present"] and not args.whisper:
+        print(f"Speech recognition downloads about {w['mb']} MB on first use. "
+              "To get it now, run leel models --fetch --whisper.")
+
     if not args.fetch:
         print(f"models in {st['dir']}\n")
         for i in st["items"]:
             mark = "ok " if i["present"] else "-- "
             size = "present" if i["present"] else _mb(i["size"])
             print(f"  {mark} {i['what']:<44} {size:>9}")
-        w = models.whisper_status()
         print(f"  {'ok ' if w['present'] else '-- '} "
               f"{'turning what you said into words':<44} "
               f"{'present' if w['present'] else '~' + str(w['mb']) + ' MB':>9}")
-        if st["ready"]:
+        if st["ready"] and w["present"]:
             print("\neverything the voice needs is here.")
+            return 0
+        if st["ready"]:
             return 0
         # Exit 1 so a script can branch on it, and say the command rather than
         # describing it -- this is read by someone who wants to fix it now.
-        print(f"\n{st['missing']} missing ({_mb(st['missingBytes'])}).\n"
+        print(f"\n{st['missing']} voice files missing ({_mb(st['missingBytes'])}).\n"
               f"    leel models --fetch")
         return 1
 
-    if st["ready"] and not (args.whisper and not models.whisper_status()["present"]):
-        print("everything the voice needs is already here.")
+    if st["ready"] and not (args.whisper and not w["present"]):
+        print("Voice files are already here.")
         return 0
 
     room = models.free_space()
@@ -104,14 +110,13 @@ def main(argv=None) -> int:
         sys.stderr.write("\n")
 
     if args.whisper and report["ok"]:
-        w = models.whisper_status()
         if not w["present"]:
             print(f"  getting the transcriber (~{w['mb']} MB)…")
             got = models.fetch_whisper()
             if not got["ok"]:
                 # Not fatal: faster-whisper fetches this itself on first use.
                 # The only thing lost is doing it now, where it is visible.
-                print(f"  note: {got['error']} — it will download on first use.")
+                print(f"  note: {got['error']}. It will download on first use.")
 
     if report["ok"]:
         print("done. hold space and talk.")

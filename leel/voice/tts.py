@@ -116,6 +116,22 @@ def _kokoro_leaving_room(model: str, voices: str):
         return None
 
 
+def _read_size(cfg_path: Path) -> str:
+    try:
+        return str(json.loads(Path(cfg_path).read_text()).get("size", "best"))
+    except (OSError, ValueError, AttributeError):
+        return "best"
+
+
+def kokoro_ready(models_dir: Path, cfg_path: Path) -> bool:
+    """Is there a voice to load, given what the user chose?"""
+    if _read_size(cfg_path) == "system":
+        return False
+    return ((models_dir / "voices-v1.0.bin").is_file()
+            and ((models_dir / "kokoro-v1.0.onnx").is_file()
+                 or (models_dir / "kokoro-v1.0.int8.onnx").is_file()))
+
+
 class KokoroTTS:
     """Local ONNX TTS. Voice params (`speed`, `voice`) live in a small JSON
     config beside the model and are re-read per sentence on an mtime check,
@@ -126,19 +142,28 @@ class KokoroTTS:
                 config_path: str | Path | None = None):
         from kokoro_onnx import Kokoro
         models_dir = _models_dir(models_dir)
-        model = str(models_dir / "kokoro-v1.0.onnx")
+        cfg_path = (Path(config_path) if config_path
+                    else models_dir.parent / "voice_config.json")
+        small = _read_size(cfg_path) == "small"
+        full, lite = models_dir / "kokoro-v1.0.onnx", models_dir / "kokoro-v1.0.int8.onnx"
+        # The size the user chose, or whichever one is actually on disk.
+        pick = (lite if small else full)
+        if not pick.is_file():
+            pick = full if pick == lite else lite
+        model = str(pick)
         voices = str(models_dir / "voices-v1.0.bin")
         self.k = _kokoro_leaving_room(model, voices) or Kokoro(model, voices)
         self.voice, self.speed = voice, speed
         # The network on the GPU when it can be (gpu.py): same phonemes, same
         # voice, about three times faster. Weights not here yet -> fetch them
-        # in the background and switch over when they land.
+        # in the background and switch over when they land. Not for someone
+        # who picked the small download: a second copy behind their back is
+        # exactly what that choice said no to.
+        # Nothing is fetched from here: the GPU copy comes with "Best" on the
+        # models card (models.py), so the size shown is the size downloaded.
         from . import gpu
-        self.gpu = gpu.accelerate_kokoro(self.k)
-        if not self.gpu and gpu.available():
-            gpu.prefetch(on_done=self._upgrade)
-        self._cfg = _ConfigWatcher(Path(config_path) if config_path
-                                   else models_dir.parent / "voice_config.json")
+        self.gpu = False if small else gpu.accelerate_kokoro(self.k)
+        self._cfg = _ConfigWatcher(cfg_path)
 
     def _upgrade(self):
         from . import gpu
@@ -158,6 +183,12 @@ class KokoroTTS:
 
     def synth(self, text: str) -> tuple["np.ndarray", int]:
         self._load_config()
+        import time as _t
+        if not self.gpu and _t.monotonic() - getattr(self, "_gpu_checked", -1e9) > 60:
+            # The card's download may have brought the GPU copy since start.
+            self._gpu_checked = _t.monotonic()
+            if _read_size(self._cfg.config_path) != "small":
+                self._upgrade()
         try:
             samples, sr = self.k.create(text, voice=self.voice, speed=self.speed, lang="en-us")
         except Exception:                       # bad voice name -> fall back, keep talking

@@ -282,3 +282,25 @@ def test_hands_ask_endpoint_waits_for_the_answer():
                               headers={"X-Forwarded-For": "100.1.2.3"})
             assert r2.status == 403
     asyncio.run(go())
+
+
+def test_only_a_winning_answer_can_grant_temporary_trust():
+    async def go():
+        b = Broker(Dash())
+        task = asyncio.create_task(b.ask("open Notes"))
+        await asyncio.sleep(0)
+        qid, = b.pending
+        assert b.answer(qid, False)
+        second = b.answer(qid, True, minutes=10)
+        assert (await task)["allow"] is False
+        assert b.trust_until == 0 and not second
+
+        task = asyncio.create_task(b.ask("open Notes"))
+        await asyncio.sleep(0)
+        assert b.answer(None, True, minutes=10)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert b.trust_until == 0 and not b.pending
+
+    asyncio.run(go())

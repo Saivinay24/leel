@@ -191,6 +191,10 @@ def main(argv=None) -> int:
 
     digest = hashlib.sha256(latest.read_bytes()).hexdigest()
     size = latest.stat().st_size
+    assets = sorted(out.glob("*.tar.gz")) + [out / "install.sh", out / "doctor.sh"]
+    (out / "SHA256SUMS").write_text("".join(
+        f"{hashlib.sha256(asset.read_bytes()).hexdigest()}  {asset.name}\n"
+        for asset in assets), encoding="utf-8")
 
     print(f"\n  built {out}\n")
     for f in sorted(out.iterdir()):

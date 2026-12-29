@@ -40,6 +40,14 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+REMOTE_PHONE = (web.ResponseKey("remote_phone", bool)
+                if hasattr(web, "ResponseKey") else "remote_phone")
+
+
+APPROVALS = (web.ResponseKey("approvals_only", bool)
+             if hasattr(web, "ResponseKey") else "approvals_only")
+
+
 class Hub:
     """Fan-out to every connected control socket."""
 
@@ -56,6 +64,10 @@ class Hub:
     async def send(self, msg: dict) -> None:
         dead = []
         for ws in list(self._sockets):
+            if ws.get(APPROVALS) and msg.get("t") != "hands":
+                continue
+            if msg.get("t") in ("phone.link", "phone.devices") and ws.get(REMOTE_PHONE):
+                continue
             try:
                 await ws.send_json(msg)
             except (ConnectionResetError, RuntimeError):
@@ -102,6 +114,8 @@ class Dashboard:
         self.phone_url = ""          # https://<mac>.<tailnet>.ts.net when serving
         self.call = None             # the phone call in progress (call.py), if any
         self.port = 0
+        self._qt = None                     # the phone's quick tunnel, when started
+        Dashboard._live = self
         self.usage = None
         self.downloader = None
         self.memory = None
@@ -121,6 +135,8 @@ class Dashboard:
         # The clone's hands: approvals for what its cursor is about to do.
         from .hands_broker import Broker
         self.hands = Broker(self)
+        from .drive import Session
+        self.drive = Session(self)
         self._hands_screen = (False, 0.0)       # (Cua Driver can capture, checked at)
 
     # ---- wiring ---------------------------------------------------------
@@ -135,7 +151,12 @@ class Dashboard:
         self.app.router.add_post("/phone/ask", self._phone_ask)
         self.app.router.add_get("/phone/tts/{name}", self._phone_tts)
         self.app.router.add_post("/phone/call", self._phone_call)
+        self.app.router.add_get("/phone/call/ws", self._phone_call_ws)
         self.app.router.add_get("/phone/screen.jpg", self._phone_screen)
+        self.app.router.add_get("/phone/desk", self._phone_desk)
+        self.app.router.add_get("/phone/desk/state", self._phone_desk_state)
+        self.app.router.add_get("/phone/desk/rev", self._phone_desk_rev)
+        self.app.router.add_post("/phone/desk/event", self._phone_desk_event)
         self.app.router.add_post("/hands/ask", self._hands_ask)
         self.app.router.add_get("/ws", self._control_ws)
         self.app.router.add_get("/pty/{pane_id}", self._pty_ws)
@@ -153,7 +174,7 @@ class Dashboard:
         if host not in ("127.0.0.1", "localhost", "::1"):
             return True
         h = request.headers
-        return any(k in h for k in ("X-Forwarded-For", "Forwarded", "Tailscale-User-Login"))
+        return any(k in h for k in ("X-Forwarded-For", "Forwarded", "Tailscale-User-Login", "CF-Connecting-IP"))
 
     @staticmethod
     @web.middleware
@@ -240,11 +261,54 @@ class Dashboard:
         if not Dashboard.is_remote(request):
             return await handler(request)
         from . import phone
+        ip = _client_ip(request)
+        if phone.blocked(ip):
+            return web.Response(status=429, text="Too many failed attempts. Try again in a few minutes.")
         if not phone.load().get("enabled"):
             return web.Response(status=403, text="Phone access is off. Turn it on at the Mac: leel phone on")
+
+        # A phone paired by QR (quick tunnel): its own key, approved on the Mac.
+        pair = request.query.get("pair", "")
+        if request.path == "/phone" and pair:
+            got = phone.claim_device_pair(pair, _device_name(request), ip)
+            if not got:
+                phone.note_failure(ip)
+                await asyncio.sleep(1.0)
+                return web.Response(status=401, content_type="text/html", text=_WAIT_HTML.replace(
+                    "{msg}", "That code was already used or has expired. Show a new one on the Mac."))
+            dev_id, key = got
+            Dashboard._announce_devices()
+            resp = web.HTTPFound("/phone/wait")
+            resp.set_cookie(phone.DEVICE_COOKIE, key, httponly=True, secure=True,
+                            samesite="Lax", max_age=phone.DEVICE_TTL_S)
+            raise resp
+        device = phone._device(request.cookies.get(phone.DEVICE_COOKIE, ""))
+        dev = ("approved" if device.get("approved") else "pending") if device else ""
+        if request.path == "/phone/wait/state":
+            return web.json_response({"status": dev or "denied",
+                                      "match": phone.match_code(request.cookies.get(phone.DEVICE_COOKIE, ""))})
+        if dev == "approved":
+            if request.path == "/phone/wait":
+                raise web.HTTPFound("/phone")
+            if device.get("scope") == "approvals":
+                if request.path == "/phone" and request.method == "GET":
+                    return web.FileResponse(UI_DIR / "approve.html",
+                                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+                if request.path != "/ws" or request.method != "GET":
+                    return web.Response(status=403, text="Approvals only.")
+            return await handler(request)
+        if dev == "pending" or request.path == "/phone/wait":
+            return web.Response(status=401 if dev != "pending" else 200, content_type="text/html",
+                                text=_WAIT_HTML.replace("{msg}", "" if dev == "pending"
+                                                        else "This phone was not allowed."))
+
+        if (request.host.partition(":")[0].lower().endswith(".trycloudflare.com")
+                or request.headers.get("CF-Connecting-IP")):
+            return web.Response(status=401, text="Scan a fresh phone code on the Mac.")
         k = request.query.get("k", "")
         if request.path == "/phone" and k:
             if not phone.web_token_ok(k):
+                phone.note_failure(ip)
                 return web.Response(status=401, text="That link has expired. Send /app to your Leel bot for a new one.")
             resp = web.HTTPFound("/phone")
             resp.set_cookie("mem_k", k, httponly=True, secure=True, samesite="Strict",
@@ -259,6 +323,7 @@ class Dashboard:
             from urllib.parse import parse_qs, urlsplit
             k = (parse_qs(urlsplit(raw).query).get("k") or [raw])[0].strip()
             if not phone.web_token_ok(k):
+                phone.note_failure(ip)
                 await asyncio.sleep(1.0)              # make guessing slow as well as hopeless
                 return web.Response(status=401, content_type="text/html",
                                     text=_LOGIN_HTML.replace("{msg}", "That link did not work. Get a fresh one."))
@@ -267,6 +332,8 @@ class Dashboard:
                             max_age=60 * 60 * 24 * 30)
             raise resp
         if not phone.web_token_ok(request.cookies.get("mem_k", "")):
+            if request.cookies.get("mem_k") or request.cookies.get(phone.DEVICE_COOKIE):
+                phone.note_failure(ip)
             if request.method == "GET" and request.path in ("/", "/phone"):
                 return web.Response(status=401, content_type="text/html",
                                     text=_LOGIN_HTML.replace("{msg}", ""))
@@ -315,9 +382,12 @@ class Dashboard:
             await asyncio.sleep(300)
 
     async def _on_stop(self, _app) -> None:
+        self.drive.stop()
         for task in (self._roster_task, self._health_task):
             if task:
                 task.cancel()
+        if self._qt is not None:
+            self._qt.stop()                 # the phone link lives only while Leel is open
         self.panes.close_all()
 
     def _panes_changed(self) -> None:
@@ -337,12 +407,78 @@ class Dashboard:
         # A phone reaching the root gets the phone layout, not three columns.
         if self.is_remote(req):
             raise web.HTTPFound("/phone")
-        return web.FileResponse(UI_DIR / "index.html")
+        # Draw the question before the socket and slow provider checks start.
+        from . import settings, setup_ctl
+        html = (UI_DIR / "index.html").read_text(encoding="utf-8")
+        if settings.load_defaults()["voiceAgent"] == "auto" and not setup_ctl.load()["dismissed"]:
+            html = html.replace('<body class="driving">', '<body class="driving first-run">', 1)
+        return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
 
     # ---- the phone app ---------------------------------------------------
 
     async def _phone_page(self, _req) -> web.FileResponse:
         return web.FileResponse(UI_DIR / "phone.html")
+
+    # ---- the desk: what is due, from a ledger the user owns (desk.py) -----
+
+    @staticmethod
+    async def _desk_call(fn):
+        """Run one call into the user's desk.py off the event loop, on the
+        desk's own threads, and stop waiting after its time limit. A desk that
+        hangs or exits costs the desk button, never the phone app."""
+        from . import desk
+        fut = asyncio.get_running_loop().run_in_executor(desk.POOL, fn)
+        try:
+            return await asyncio.wait_for(fut, desk.timeout())
+        except asyncio.TimeoutError:
+            raise desk.DeskError("the desk took too long to answer") from None
+
+    async def _phone_desk_state(self, _req) -> web.Response:
+        from . import desk
+        try:
+            st = await self._desk_call(desk.state)
+        except Exception as e:                         # noqa: BLE001  a broken desk must not break the phone
+            st = {"on": False, "error": str(e)[:200]}
+        return web.json_response(st)
+
+    async def _phone_desk_rev(self, _req) -> web.Response:
+        from . import desk
+        try:
+            rev = await self._desk_call(desk.rev)
+        except Exception as e:                         # noqa: BLE001
+            return web.Response(status=500, text=str(e)[:200])
+        return web.Response(text=rev) if rev is not None else web.Response(status=404, text="no desk")
+
+    async def _phone_desk(self, _req) -> web.Response:
+        from . import desk
+        try:
+            page = await self._desk_call(desk.page)
+        except Exception as e:                         # noqa: BLE001
+            return web.Response(status=500, text=f"The desk could not be read: {str(e)[:200]}")
+        if page is None:
+            return web.Response(status=404, text="No desk is set. Point LEEL_DESK at a folder with a desk.py.")
+        back = ('<a href="/phone" style="display:block;max-width:680px;margin:0 auto 4px;'
+                'font:12px -apple-system,sans-serif;letter-spacing:.12em;color:#8b93a3;'
+                'text-decoration:none;padding:10px 2px">&larr; LEEL</a>')
+        return web.Response(content_type="text/html", text=page.replace("<body>", "<body>" + back, 1))
+
+    async def _phone_desk_event(self, req) -> web.Response:
+        from . import desk
+        try:
+            d = await req.json()
+            item, op = str(d["id"]), str(d["op"])
+        except Exception:                              # noqa: BLE001
+            return web.Response(status=400, text="bad request")
+        by = "phone" if self.is_remote(req) else "window"
+        try:
+            got = await self._desk_call(lambda: desk.event(item, op, str(d.get("note") or ""), by=by))
+        except LookupError:
+            return web.Response(status=404, text="no desk")
+        except ValueError as e:
+            return web.Response(status=400, text=str(e)[:200])
+        except Exception as e:                         # noqa: BLE001  the desk's own failure, not a bad request
+            return web.Response(status=500, text=f"The desk could not record that: {str(e)[:200]}")
+        return web.json_response({"ok": True, "id": got})
 
     async def _phone_ask(self, req) -> web.Response:
         """One turn from the phone app: typed text, or a recording.
@@ -425,12 +561,58 @@ class Dashboard:
             await old.close()              # one call at a time; the newest wins
         from . import phone
         call = Call(self, speak_on_mac=bool(phone.load().get("speak_on_mac")))
+        call.access = lambda: self._still_allowed(req)
         self.call = call
         try:
-            return web.json_response(await call.answer(sdp, kind))
+            got = await call.answer(sdp, kind)
         except Exception as e:                              # noqa: BLE001
             await call.close()
             return web.json_response({"error": f"could not answer: {e}"}, status=500)
+        if self.is_remote(req):
+            # The audio does not pass through this server, so removing the phone
+            # has to end the call itself.
+            call.guard = asyncio.create_task(self._watch_call(req, call))
+        return web.json_response(got)
+
+    async def _watch_call(self, req, call) -> None:
+        while not call.closed:
+            await asyncio.sleep(1)
+            if not call.access():
+                await call.close()
+
+    async def _phone_call_ws(self, req) -> web.WebSocketResponse:
+        """The same call when the phone has no direct path to this Mac, as on
+        mobile data: its audio comes through the link the page itself uses."""
+        from . import phone
+        from .call_link import GONE, MAX_MSG, LinkCall
+        ws = web.WebSocketResponse(heartbeat=15, max_msg_size=MAX_MSG, compress=False)
+        await ws.prepare(req)
+        guard = self._guard_socket(req, ws)
+        try:
+            if not self._still_allowed(req):
+                await ws.close(code=4403, message=b"phone access ended")
+                return ws
+            who = req.cookies.get(phone.DEVICE_COOKIE, "") or req.cookies.get("mem_k", "")
+            old = self.call
+            resume = req.query.get("resume", "")
+            if resume:
+                if not (isinstance(old, LinkCall) and old.matches(resume, who)):
+                    await ws.send_json({"t": "ended"})
+                    await ws.close(code=GONE, message=b"that call is over")
+                    return ws
+                call = old
+            else:
+                if old is not None:
+                    await old.close()      # one call at a time; the newest wins
+                call = LinkCall(self, who=who,
+                                speak_on_mac=bool(phone.load().get("speak_on_mac")))
+                self.call = call
+            call.access = lambda: self._still_allowed(req)
+            await call.serve(ws)
+        finally:
+            if guard:
+                guard.cancel()
+        return ws
 
     async def _hands_ask(self, request: web.Request) -> web.Response:
         """The hands gate, from inside the voice session on this Mac, asking
@@ -492,13 +674,51 @@ class Dashboard:
 
     # ---- control socket -------------------------------------------------
 
+    @staticmethod
+    def _still_allowed(req):
+        from . import phone
+        if not Dashboard.is_remote(req):
+            return True
+        if not phone.load().get("enabled"):
+            return False
+        key = req.cookies.get(phone.DEVICE_COOKIE, "")
+        return (phone.device_status(key) == "approved" if key
+                else phone.web_token_ok(req.cookies.get("mem_k", "")))
+
+    async def _watch_access(self, req, ws):
+        """Check idle sockets too, including a terminal only receiving output."""
+        while not ws.closed:
+            await asyncio.sleep(1)
+            if not self._still_allowed(req):
+                await ws.close(code=4403, message=b"phone access ended")
+                return
+
+    def _guard_socket(self, req, ws):
+        ws[REMOTE_PHONE] = self.is_remote(req)
+        if ws[REMOTE_PHONE]:
+            from . import phone
+            ws[APPROVALS] = phone.approvals_only(req.cookies.get(phone.DEVICE_COOKIE, ""))
+            return asyncio.create_task(self._watch_access(req, ws))
+        return None
+
     async def _control_ws(self, req) -> web.WebSocketResponse:
         ws = web.WebSocketResponse(heartbeat=30)
         await ws.prepare(req)
+        guard = self._guard_socket(req, ws)
+        if guard and not self._still_allowed(req):
+            guard.cancel()
+            await ws.close(code=4403)
+            return ws
         self.hub.add(ws)
         try:
-            await self._snapshot(ws)
+            if ws.get(APPROVALS):
+                await ws.send_json({"t": "hands", "v": self.hands.snapshot()})
+            else:
+                await self._snapshot(ws)
             async for msg in ws:
+                if guard and not self._still_allowed(req):
+                    await ws.close(code=4403, message=b"phone access ended")
+                    break
                 if msg.type is not WSMsgType.TEXT:
                     continue
                 try:
@@ -517,6 +737,8 @@ class Dashboard:
         except ConnectionResetError:
             pass                                           # disconnected mid-snapshot
         finally:
+            if guard:
+                guard.cancel()
             self.hub.discard(ws)
         return ws
 
@@ -542,8 +764,8 @@ class Dashboard:
         was not stale, it was empty, and it looked exactly like a dead backend.
         """
         await ws.send_json({"t": "panes", "panes": self.panes.info()})
-        if self.voice is not None:
-            await ws.send_json({"t": "state", "v": self.voice.state})
+        # Without voice nothing else ever sends a state, and the page says "starting" forever.
+        await ws.send_json({"t": "state", "v": self.voice.state if self.voice is not None else "idle"})
         if self.usage is not None and self.usage.last:
             await ws.send_json({"t": "usage", "v": self.usage.last})
         if self.memory is not None and self.memory.last:
@@ -552,6 +774,7 @@ class Dashboard:
             await ws.send_json({"t": "health", "v": self._health_last})
         await ws.send_json({"t": "interview", "v": self.interview.status()})
         await ws.send_json({"t": "hands", "v": self.hands.snapshot()})
+        await ws.send_json({"t": "drive", "v": self.drive.state})
         from .settings import load_voice
         await ws.send_json({"t": "muted",
                             "v": bool(load_voice().get("muted"))})
@@ -566,6 +789,55 @@ class Dashboard:
             self.first_run_note = ""
 
     # ---- the repo you are in --------------------------------------------
+
+    _qr_code = ""
+    _live = None                    # the running Dashboard, for static middleware
+
+    @staticmethod
+    def _announce_devices() -> None:
+        """A phone just asked to join: put the Allow prompt on the Mac now."""
+        from . import phone
+        d = Dashboard._live
+        if d is not None:
+            d.emit_raw({"t": "phone.devices", "v": phone.devices()})
+
+    def _phone_link_snap(self) -> dict:
+        """The phone link for the window: state, and when ready a QR to scan.
+
+        The QR carries a one-time pairing code. Whoever opens it still has to
+        be allowed here, so a photographed QR gets a stranger a "waiting"
+        page and gets you an Allow/Deny prompt with their device named.
+        """
+        from . import phone
+        from .quicktunnel import cli, INSTALL
+        snap = (self._qt.snapshot() if self._qt is not None
+                else {"state": "off", "url": "", "error": "", "installed": bool(cli()),
+                      "install": INSTALL})
+        if snap["state"] == "ready" and snap["url"]:
+            cfg = phone.load()
+            if not self._qr_code or not cfg.get("dev_pair") or time.time() >= cfg.get("dev_pair_expires", 0):
+                self._qr_code = phone.new_device_pair()
+            link = f"{snap['url']}/phone?pair={self._qr_code}"
+            try:
+                import segno
+                snap["qr"] = segno.make(link, error="m").svg_inline(
+                    # Dark on light: some Android scanners refuse an inverted code.
+                    scale=5, dark="#08090b", light="#f4f1ea", border=3)
+            except ImportError:
+                snap["qr"] = ""
+            snap["link"] = link
+        return snap
+
+    def _voice_agent_info(self) -> dict:
+        from .. import adapters
+        try:
+            name = (self.voice.voice_agent() if self.voice is not None
+                    else adapters.default_voice_agent())
+        except Exception:
+            name = ""
+        ag = adapters.get(name)
+        return {"name": name, "label": ag.label if ag else name,
+                "headless": bool(name) and name != "claude"}
 
     def focused_cwd(self) -> str:
         """The working directory of the pane you are looking at.
@@ -602,6 +874,14 @@ class Dashboard:
         t = m.get("t")
         run = asyncio.get_running_loop().run_in_executor
 
+        if ws.get(APPROVALS):
+            if (t != "hands.answer" or type(m.get("allow")) is not bool
+                    or not isinstance(m.get("id"), str) or not m["id"] or m.get("minutes")):
+                await ws.send_json({"t": "error", "msg": "Only single decisions are available."})
+                return
+        if isinstance(t, str) and t.startswith("phone.") and ws.get(REMOTE_PHONE):
+            await ws.send_json({"t": "error", "msg": "Manage pairing on the Mac."})
+            return
         if t == "pane.open":
             kind = m.get("kind", "plain")
             if kind == "voice":
@@ -620,6 +900,8 @@ class Dashboard:
                 from . import registry
                 await run(None, lambda: registry.visit(cwd))
 
+        elif t == "drive.stop":
+            self.drive.stop()
         elif t == "hands.level":
             try:
                 await run(None, self.hands.set_level, str(m.get("v") or ""))
@@ -627,7 +909,7 @@ class Dashboard:
                 await ws.send_json({"t": "error", "msg": str(e)})
 
         elif t == "hands.answer":
-            self.hands.answer(m.get("id") or None, bool(m.get("allow")),
+            self.hands.answer(m.get("id") or None, m.get("allow") is True,
                               int(m.get("minutes") or 0),
                               by="phone" if (getattr(ws, "_req", None) is not None
                                              and self.is_remote(ws._req)) else "window")
@@ -676,6 +958,8 @@ class Dashboard:
             # with the mic off (and so voice can be tested without speaking)
             if self.voice is not None:
                 await run(None, lambda: self.voice.submit_text(m.get("text", "")))
+            elif not self.hands.take_spoken(m.get("text", "")):
+                self.drive.submit(m.get("text", ""), lambda answer: self.emit("clone", answer))
 
         elif t == "voice.ptt":
             # Hot path: this is a key going down. Anything slow here shows up as
@@ -721,15 +1005,49 @@ class Dashboard:
 
         elif t == "setup":
             from . import setup_ctl
-            await ws.send_json({"t": "setup", "v": await run(None, setup_ctl.status)})
+            await ws.send_json({"t": "setup", "v": await run(None, setup_ctl.window_status)})
+
+        elif t in ("setup.provider", "setup.access", "setup.node"):
+            if ws.get(REMOTE_PHONE):
+                await ws.send_json({"t": "error", "msg": "Set up access on your Mac."})
+                return
+            from . import setup_ctl
+            try:
+                if t == "setup.node":
+                    import subprocess
+                    subprocess.Popen(["/usr/bin/open", "https://nodejs.org/en/download"])
+                elif t == "setup.access":
+                    access = await run(None, setup_ctl.drive_access, m.get("open", ""))
+                    await ws.send_json({"t": "setup.access", "v": access})
+                else:
+                    name = m.get("name", "")
+                    action = m.get("action", "")
+                    command = setup_ctl.provider_command(name, action)
+                    if not command:
+                        raise ValueError
+                    pane = self.panes.open_shell(command, title=f"{action} {name}")
+                    self.panes.focus(pane.id)
+                    await ws.send_json({"t": "setup.started", "id": pane.id, "name": name, "action": action})
+            except (TypeError, ValueError, OSError, RuntimeError):
+                await ws.send_json({"t": "error", "msg": "Setup could not start. Open Settings and try again."})
+
+        elif t == "setup.sessions":
+            from . import setup_ctl
+            try:
+                v = await run(None, setup_ctl.sessions)
+            except Exception as e:                      # noqa: BLE001
+                v = {"groups": [], "total": 0, "error": str(e)}
+            await ws.send_json({"t": "setup.sessions", "v": v})
 
         elif t == "setup.run":
             from . import setup_ctl
             if self.setup is None:
                 self.setup = setup_ctl.Runner(self)
             step = m.get("step") or ""
-            res = (self.setup.start_all() if step == "all"
-                   else self.setup.start(step, bool(m.get("dry"))))
+            ids = m.get("ids")
+            ids = [str(i) for i in ids] if isinstance(ids, list) else None
+            res = (self.setup.start_all(ids) if step == "all"
+                   else self.setup.start(step, bool(m.get("dry")), ids))
             if not res["ok"]:
                 await ws.send_json({"t": "error", "msg": res["error"]})
 
@@ -763,6 +1081,12 @@ class Dashboard:
                                     setup_ctl.dismiss(bool(m.get("value", True))),
                                     setup_ctl.status())[1])})
 
+        elif t == "voice.models":
+            if ws.get(REMOTE_PHONE):
+                return
+            from .agents_ui import voice_models
+            await ws.send_json({"t": "voice.models", "v": await run(None, voice_models)})
+
         elif t == "agents":
             # Probing versions shells out once per agent, so this is asked for
             # rather than pushed on a timer.
@@ -775,6 +1099,9 @@ class Dashboard:
             # while new terminals correctly opened Codex, which is a worse bug
             # than the one it was fixing.
             snap["chosen"] = self.agent
+            # Which agent the voice itself runs on, for "Talking to" when no
+            # voice pane exists (OpenCode, Codex, ... answer headless).
+            snap["voiceAgent"] = await run(None, self._voice_agent_info)
             await ws.send_json({"t": "agents", "v": snap})
 
         elif t == "agent.install":
@@ -852,7 +1179,12 @@ class Dashboard:
 
         elif t == "settings.voice":
             from .settings import save_voice, snapshot
-            await run(None, lambda: save_voice(m.get("patch") or {}))
+            patch = m.get("patch") or {}
+            await run(None, lambda: save_voice(patch))
+            if "size" in patch and self.voice is not None:
+                # A different download size is a different engine, not a
+                # tunable the per-sentence config read can apply.
+                await run(None, self.voice.reload_engine)
             await ws.send_json({"t": "settings", "v": await run(None, snapshot)})
 
         elif t == "voice.mute":
@@ -886,21 +1218,92 @@ class Dashboard:
             else:
                 await run(None, self.voice.say_sample)
 
+        elif t in ("web.accounts", "web.open", "web.connect"):
+            # Signing in happens in the Chrome on this Mac, so it is asked here.
+            from . import setup_ctl
+            if ws.get(REMOTE_PHONE):
+                await ws.send_json({"t": "error", "msg": "Choose web access on your Mac."})
+                return
+            if t == "web.connect":
+                await ws.send_json({"t": "web.connect",
+                                    "folder": await run(None, setup_ctl.web_connect)})
+                return
+            if t == "web.open":
+                if not await run(None, setup_ctl.web_open, str(m.get("site"))):
+                    await ws.send_json({"t": "error", "msg": "Could not open that site in Chrome."})
+                return
+            await ws.send_json({"t": "web.accounts",
+                                "v": await run(None, setup_ctl.web_accounts)})
+
         elif t == "settings.defaults":
             from .settings import save_defaults, snapshot
-            saved = await run(None, lambda: save_defaults(m.get("patch") or {}))
+            patch = m.get("patch") or {}
+            if ("driveWeb" in patch or "webSites" in patch) and ws.get(REMOTE_PHONE):
+                await ws.send_json({"t": "error", "msg": "Choose web access on your Mac."})
+                return
+            if "macTarget" in patch and ws.get(REMOTE_PHONE):
+                await ws.send_json({"t": "error", "msg": "Pick the target app on your Mac."})
+                return
+            if "voiceAgent" in patch or "driveWeb" in patch:
+                self.drive.stop()
+            saved = await run(None, lambda: save_defaults(patch))
             # New panes should use the new defaults immediately rather than
             # after a restart, which is the whole point of a settings screen.
             self.model = saved.get("model", self.model)
             self.permission_mode = saved.get("permissionMode", self.permission_mode)
             self.agent = saved.get("agent", self.agent)
+            if patch.get("voiceAgent") == "claude" and not self.panes.voice_pane():
+                from .. import adapters
+                if adapters.get("claude").installed():
+                    self.panes.open_voice(self.model, self.permission_mode)
             await ws.send_json({"t": "settings", "v": await run(None, snapshot)})
+
+        elif t == "phone.link.get":
+            await ws.send_json({"t": "phone.link", "v": self._phone_link_snap()})
+            from . import phone
+            await ws.send_json({"t": "phone.devices", "v": phone.devices()})
+
+        elif t == "phone.link.start":
+            from . import phone
+            from .quicktunnel import QuickTunnel
+            if self._qt is None:
+                self._qt = QuickTunnel(self.port or phone.load()["port"],
+                                       on_change=lambda _st: self.emit_raw(
+                                           {"t": "phone.link", "v": self._phone_link_snap()}))
+            if self._qt.state in ("off", "failed"):
+                phone.end_link()
+                self._qr_code = ""
+            phone.update(enabled=True)
+            await run(None, self._qt.start)
+
+        elif t == "phone.link.stop":
+            from . import phone
+            phone.end_link()
+            self._qr_code = ""
+            self.emit_raw({"t": "phone.devices", "v": []})
+            if self.call is not None and not self.call.access():
+                await self.call.close()    # while the link can still tell the phone
+            if self._qt is not None:
+                await run(None, self._qt.stop)
+
+        elif t == "phone.link.qr":
+            # A pairing code is single use: the next phone needs a fresh one.
+            self._qr_code = ""
+            await ws.send_json({"t": "phone.link", "v": self._phone_link_snap()})
+
+        elif t in ("phone.allow", "phone.deny"):
+            from . import phone
+            phone.set_device(m.get("id") or "", t == "phone.allow", m.get("scope", "approvals"))
+            self.emit_raw({"t": "phone.devices", "v": phone.devices()})
 
         elif t == "pane.resume":
             sid = (m.get("sessionId") or "").strip()
             if sid:
+                agent = m.get("agent") or "claude"
                 self.panes.open_resume(sid, m.get("cwd") or LAUNCH_CWD,
-                                       m.get("title") or "", self.model)
+                                       m.get("title") or "",
+                                       self.model if agent == "claude" else "",
+                                       agent=agent)
 
         elif t == "pane.focus":
             # Selecting a session moves the repo the rail names, the tree the
@@ -1288,12 +1691,16 @@ class Dashboard:
             await asyncio.sleep(2.0)
             await start_showing(settle=0.0)
 
+        guard = self._guard_socket(req, ws)
         pump_task = asyncio.create_task(pump())
         fallback_task = asyncio.create_task(fallback())
         repaint_task: asyncio.Task | None = None
         show_task: asyncio.Task | None = None
         try:
             async for msg in ws:
+                if guard and not self._still_allowed(req):
+                    await ws.close(code=4403, message=b"phone access ended")
+                    break
                 if msg.type is WSMsgType.BINARY:
                     pane.pty.write(msg.data)
                 elif msg.type is WSMsgType.TEXT:
@@ -1316,6 +1723,8 @@ class Dashboard:
                                 repaint_task.cancel()
                             repaint_task = asyncio.create_task(settle_repaint())
         finally:
+            if guard:
+                guard.cancel()
             pump_task.cancel()
             fallback_task.cancel()
             for t in (repaint_task, show_task):
@@ -1357,6 +1766,44 @@ class Dashboard:
 
     def emit_raw(self, msg: dict) -> None:
         self.hub.send_threadsafe(msg)
+
+
+def _client_ip(request) -> str:
+    """The phone's address as the tunnel reports it (Cloudflare, Tailscale)."""
+    h = request.headers
+    ip = h.get("Cf-Connecting-Ip") or (h.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return ip or (request.remote or "")
+
+
+def _device_name(request) -> str:
+    """A human name for the Allow prompt, from the browser's own description."""
+    ua = request.headers.get("User-Agent", "")
+    for key, name in (("iPhone", "an iPhone"), ("iPad", "an iPad"), ("Android", "an Android phone"),
+                      ("Macintosh", "a Mac"), ("Windows", "a Windows PC")):
+        if key in ua:
+            return name
+    return "a device"
+
+
+# Shown to a phone that scanned the QR and is waiting to be allowed on the Mac.
+_WAIT_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090b"><title>Leel</title>
+<style>
+body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#08090b;color:#e4e0d8;
+font:15px/1.5 "SF Mono",Menlo,monospace;padding:16px;box-sizing:border-box}
+main{width:100%;max-width:420px}h1{font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:#ecd79b;font-weight:400}
+p{color:#b0aca4}.err{color:#f0913a}
+</style></head><body><main><h1>leel</h1>
+<p id="w">Waiting for you to allow this phone on your Mac.</p><p class="err" id="e">{msg}</p>
+<script>
+(function poll(){fetch("/phone/wait/state",{cache:"no-store"}).then(r=>r.json()).then(j=>{
+ if(j.status==="pending")document.getElementById("w").textContent="Match "+j.match+" on your Mac, then choose access there.";
+ if(j.status==="approved"){location.replace("/phone");return}
+ if(j.status!=="pending"){document.getElementById("w").textContent="";
+  document.getElementById("e").textContent=document.getElementById("e").textContent||"This phone was not allowed. Scan a new code on the Mac.";return}
+ setTimeout(poll,1500)}).catch(()=>setTimeout(poll,3000))})();
+</script></main></body></html>"""
 
 
 # Shown to a phone that is not signed in yet. Plain HTML, no scripts.

@@ -142,6 +142,7 @@ def _project(tmp_path, hooks=False):
 
 def test_doctor_says_when_memory_is_not_wired_at_all(tmp_path, monkeypatch):
     from leel.voice import health
+    monkeypatch.setattr(health.shutil, "which", lambda b: "/bin/" + b)
     monkeypatch.setattr(health, "CLAUDE_HOME", _claude_home(tmp_path))
     r = health.check_wiring(_project(tmp_path))
     assert r["ok"] is False and r["level"] == "bad"
@@ -267,3 +268,22 @@ def test_a_draft_with_no_answered_sections_is_not_installed(tmp_path):
     lines = onboard.approve_identity(v)
     assert not (v / "identity.md").exists()
     assert any("no answered sections" in line for line in lines)
+
+
+def test_doctor_does_not_call_a_skipped_option_a_failure(monkeypatch, capsys):
+    """A first install with Free and no speech models is healthy, and says so."""
+    from leel.voice import cli, health, models
+    monkeypatch.setattr(health.shutil, "which", lambda b: "/bin/opencode" if b == "opencode" else None)
+    monkeypatch.setattr(health, "_plugin_enabled", lambda: "")
+    monkeypatch.setattr(health, "_mem_hooks_in", lambda f: False)
+    monkeypatch.setattr(health, "voice_extra_installed", lambda: True)
+    monkeypatch.setattr(models, "status", lambda: dict(
+        ready=False, missingBytes=1e6, items=[dict(name="a.onnx", present=False)]))
+    checks = (health.check_claude, health.check_wiring, health.check_voice_models)
+    monkeypatch.setattr(health, "CHECKS", checks)
+    assert cli.main_doctor([]) == 0
+    out = capsys.readouterr().out
+    assert "FAIL" not in out and "all clear" in out and "You can skip it" in out
+    monkeypatch.setattr(health.shutil, "which", lambda b: None)
+    assert cli.main_doctor([]) == 1  # no agent at all is a real problem
+    assert "FAIL Claude Code" in capsys.readouterr().out

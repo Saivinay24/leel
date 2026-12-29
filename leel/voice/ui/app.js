@@ -140,7 +140,8 @@
                     >&#10005;</button>
           </span>
         </div>
-        <div class="pane-term"></div>`;
+        <div class="pane-term"></div>
+        <div class="pane-choices" hidden role="group" aria-label="Answer this question"></div>`;
       this.el = el;
       this.head = el.querySelector(".pane-head");
       this.dot = el.querySelector(".pane-dot");
@@ -181,6 +182,22 @@
       this.term.onData((d) => this._send(d));
       this.term.onBinary((d) => this._send(d));
 
+      /* CLICKABLE ANSWERS. Claude Code's own menus ("Do you trust this
+         folder?", "Allow this command?") take only the keyboard: clicking an
+         option does nothing, in any terminal. So when the screen ends in a
+         numbered menu with a ❯ selector, its options are offered as buttons
+         under the terminal, and a click sends the arrow keys and Enter. */
+      this.choicesEl = el.querySelector(".pane-choices");
+      this.choicesEl.addEventListener("mousedown", (e) => e.preventDefault());
+      this.choicesEl.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-n]");
+        if (b) this.choose(Number(b.dataset.n));
+      });
+      this.term.onWriteParsed(() => {
+        clearTimeout(this._scanT);
+        this._scanT = setTimeout(() => this.scanChoices(), 120);
+      });
+
       // Fit on any layout change: the grid reflows whenever a pane is added,
       // removed, or maximized, and a terminal with stale geometry wraps wrong.
       this.ro = new ResizeObserver(() => this.refit());
@@ -200,6 +217,74 @@
       this.sock.onclose = () => {
         if (!this.destroyed) this.term.write("\r\n\x1b[2m[pane disconnected]\x1b[0m\r\n");
       };
+    }
+
+    /* Read the bottom of the screen for a numbered menu. Returns
+       {options:[{n,label}], at} or null. Conservative on purpose: options
+       numbered 1..N in order, N >= 2, exactly one marked with ❯, all within
+       the last screenful -- anything looser would put buttons on ordinary
+       output that happens to contain a numbered list. */
+    readMenu() {
+      const buf = this.term.buffer.active;
+      const end = buf.baseY + this.term.rows;
+      const start = Math.max(0, end - this.term.rows);
+      const lines = [];
+      for (let y = start; y < end; y++) {
+        const l = buf.getLine(y);
+        lines.push(l ? l.translateToString(true) : "");
+      }
+      const re = /^[\s│|]*(❯|›|>)?\s*(\d{1,2})[.)]\s+(.+?)[\s│|]*$/;
+      let group = [];
+      let best = null;
+      for (const line of lines) {
+        const m = line.match(re);
+        if (m) {
+          const n = Number(m[2]);
+          if (n === 1) group = [];
+          if (n === group.length + 1) {
+            group.push({ n, label: m[3].replace(/\s{2,}.*$/, "").split(" · ")[0].trim(), sel: !!m[1] });
+            if (group.length >= 2 && group.filter((o) => o.sel).length === 1) best = group.slice();
+          } else {
+            group = [];
+          }
+        }
+      }
+      if (!best) return null;
+      return { options: best.map(({ n, label }) => ({ n, label })),
+               at: best.find((o) => o.sel).n };
+    }
+
+    scanChoices() {
+      if (this.destroyed) return;
+      const menu = this.readMenu();
+      const key = menu ? menu.options.map((o) => o.n + o.label).join("|") + "@" + menu.at : "";
+      if (key === this._menuKey) { this._menu = menu; return; }
+      this._menuKey = key;
+      this._menu = menu;
+      if (!menu) { this.choicesEl.hidden = true; this.choicesEl.innerHTML = ""; return; }
+      this.choicesEl.innerHTML = menu.options.map((o) => `
+        <button type="button" class="choice ${o.n === menu.at ? "on" : ""}" data-n="${o.n}">
+          <span class="choice-n">${o.n}</span><span class="choice-l">${esc(o.label)}</span>
+        </button>`).join("");
+      this.choicesEl.hidden = false;
+      requestAnimationFrame(() => this.refit());
+    }
+
+    /* Move the selector to option n and confirm, one key at a time: a TUI
+       reading stdin can take several keys arriving in one chunk as one. */
+    async choose(n) {
+      const menu = this._menu || this.readMenu();
+      if (!menu) return;
+      const steps = n - menu.at;
+      const key = steps > 0 ? "\x1b[B" : "\x1b[A";
+      for (let i = 0; i < Math.abs(steps); i++) {
+        this._send(key);
+        await new Promise((r) => setTimeout(r, 45));
+      }
+      this._send("\r");
+      this.choicesEl.hidden = true;
+      this._menuKey = "";
+      this.grabKeyboard();
     }
 
     _send(data) {
@@ -504,6 +589,7 @@
     syncMax();
     layoutColumns();
     regroup(list);
+    simpleSync();
     // a pane appearing or leaving reflows every sibling
     requestAnimationFrame(() => panes.forEach((p) => p.refit()));
   }
@@ -621,8 +707,9 @@
       retry = 0;
       // Asked for rather than pushed: the version probe shells out once per
       // agent, which is fine on connect and wrong on a 2s timer.
-      send({ t: "agents" });
       send({ t: "setup" });
+      send({ t: "agents" });
+      send({ t: "phone.link.get" });
       send({ t: "models" });
       send({ t: "interview.status" });
     };
@@ -632,6 +719,8 @@
       handle(m);
     };
     sock.onclose = () => {
+      cancelDrive();
+      powerOffline();
       setOrbState("idle");
       // back off, but never so far that a restarted server feels dead
       retry = Math.min(retry + 1, 6);
@@ -641,7 +730,7 @@
 
   /* ---- hands: the level switch, and "can I ...?" (hands_broker.py) */
   let handsAsk = null;
-  const HANDS_DESC = { off: "it cannot see or use your apps (turning on applies from the next voice session)", watch: "it can only look and point", ask: "it asks you before every action", free: "it acts on its own (risky things still ask)" };
+  const HANDS_DESC = { off: "Leel cannot read or use your apps", watch: "it can only look and point", ask: "it asks you before every action", free: "it acts on its own (risky things still ask)" };
   function paintLevel(lv) {
     document.querySelectorAll("#hands-seg button").forEach((b) =>
       b.setAttribute("aria-checked", String(b.dataset.lv === lv)));
@@ -650,7 +739,12 @@
   }
   function paintHands(v) {
     v = v || {};
-    paintLevel(v.level);
+    level = v.level;
+    paintLevel(level);
+    if (pendingDrive?.awaiting && pendingDrive.awaiting === level) {
+      delete pendingDrive.awaiting;
+      checkAccess();
+    }
     const q = (v.pending || [])[0] || null;
     handsAsk = q;
     const box = document.getElementById("hands-ask");
@@ -704,18 +798,44 @@
       case "feel.palette":   if (feel) feel.palette(m.v, m.on); paintFeel(m.on !== false); lookdev(); break;
       case "feel":           if (feel) feel.set(m.v); break;
       case "setup":          paintSetup(m.v); break;
+      case "web.accounts":   if (window.leelWebAccounts) window.leelWebAccounts(m.v); break;
+      case "web.connect":    if (window.leelWebConnect) window.leelWebConnect(m.folder); break;
+      case "setup.started":  setupStarted(m); break;
+      case "setup.access":   accessResult(m.v); break;
       case "models":         paintModels(m.v); break;
       case "models.progress": modelProgress(m); break;
       case "models.done":    modelsDone(m); break;
       case "interview":      paintInterview(m.v); break;
+      case "drive":
+        $("drive-stop").hidden = !m.v.active;
+        if (m.v.active && m.v.step) setSaid(m.v.step);
+        break;
       case "hands":          paintHands(m.v); break;
       case "setup.log":      setupLog(m); break;
+      case "setup.sessions": paintPick(m.v); break;
+      case "voice.models": {
+        const counts = [];
+        for (const k of ["codex", "opencode"]) {
+          const ids = m.v[k] || [];
+          $(k + "-models").replaceChildren(...ids.map(id => new Option(id, id)));
+          counts.push(ids.length);
+        }
+        $("discovery-status").textContent = "Codex: " + counts[0] + " cached · OpenCode: " +
+          counts[1] + " listed. Start typing above to filter. Check access with your provider.";
+        break;
+      }
       case "agents":         paintAgents(m.v); break;
+      case "phone.link":     paintPhoneLink(m.v); break;
+      case "phone.devices":  paintPhoneDevices(m.v); break;
       case "rules.read":     showRules(m.v); break;
       case "injected":         paintInjected(m.v); break;
       case "injected.preview": paintPreview(m.v); break;
       case "toast":   toast(m.v || ""); break;
-      case "error":   toast(m.msg || "Something went wrong."); break;
+      case "error":
+        if (power.open) $("power-next").textContent = m.msg;
+        else if (permission.open) $("permission-note").textContent = m.msg;
+        else toast(m.msg || "Something went wrong.");
+        break;
     }
   }
 
@@ -736,6 +856,7 @@
     text = (text || "").trim();
     if (!text) return;
     const list = $("chat");
+    const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
     $("chat-empty").hidden = true;
 
     if (replaceLast && lastYou && lastYou.isConnected) {
@@ -743,7 +864,8 @@
     } else {
       const li = document.createElement("li");
       li.className = "c-line " + who;
-      li.innerHTML = `<span class="c-who">${who === "you" ? "you" : "clone"}</span>
+      const leel = document.body.classList.contains("driving") ? "leel" : "clone";
+      li.innerHTML = `<span class="c-who">${who === "you" ? "you" : leel}</span>
                       <span class="c-text"></span>`;
       li.querySelector(".c-text").textContent = text;
       list.appendChild(li);
@@ -756,7 +878,6 @@
     }
     // Follow the end only when already there, so reading back through the
     // history is not yanked away every time a new line lands.
-    const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
     if (atEnd) list.scrollTop = list.scrollHeight;
   }
 
@@ -1009,6 +1130,13 @@
     const text = input.value.trim();
     if (!text) return;
 
+    if (document.body.classList.contains("driving") && !handsAsk && $("drive-stop").hidden) {
+      return beginDrive(text.replace(/^drive[:,]\s*/i, ""), $("drive-image").checked);
+    }
+    if (/^drive:$/i.test(text)) {
+      toast("Add a task and the name of one open app.");
+      return;
+    }
     if ($("mode-dispatch").checked) {
       // Not passed an agent: dispatch runs through `claude --bg`, which has no
       // Codex or Gemini equivalent. A parameter the backend drops is worse
@@ -1050,6 +1178,7 @@
   /* Is this space ours to consume, or does someone need a literal space? */
   function spaceIsOurs(e) {
     return e.code === "Space" && !typingSomewhere()
+           && !document.activeElement.closest("button, summary, select, dialog")
            && !e.metaKey && !e.ctrlKey && !e.altKey;
   }
 
@@ -1059,24 +1188,75 @@
      into a continuous ticking noise for as long as you are talking. The check
      for e.repeat therefore has to come AFTER preventDefault, never instead of
      it. Capture phase so nothing downstream sees it either. */
+  /* HOLD SPACE TO TALK, TAP SPACE TO TYPE ONE — IN THE TERMINAL TOO.
+     With a terminal open the keyboard is always in it, so "space only talks
+     when you are not typing" meant space never talked at all. Now a space
+     pressed in a terminal waits HOLD_MS: released sooner, it is typed as a
+     space; still held, the microphone opens. Any other key pressed while it
+     waits types the space first, so fast typing keeps its order. Text fields
+     (the prompt box, filters, dialogs) keep a plain space. */
+  const HOLD_MS = 260;
+  let spaceWait = null;      // { timer, pane } while deciding tap vs hold
+
+  function inTerminal() {
+    const el = document.activeElement;
+    return !!(el && el.closest(".pane-term"));
+  }
+  function typeSpaceInto(pv) {
+    try { pv.term.input(" ", true); } catch (err) { /* pane closed meanwhile */ }
+  }
+  function flushSpace() {
+    if (!spaceWait) return;
+    clearTimeout(spaceWait.timer);
+    const pv = spaceWait.pane;
+    spaceWait = null;
+    if (pv) typeSpaceInto(pv);
+  }
+
+  function spaceInTerminal(e) {
+    return e.code === "Space" && !e.metaKey && !e.ctrlKey && !e.altKey && inTerminal();
+  }
+
   addEventListener("keydown", (e) => {
-    if (!spaceIsOurs(e)) return;
+    // Something else typed while a space was pending: the space came first.
+    if (spaceWait && e.code !== "Space") flushSpace();
+    if (!spaceIsOurs(e) && !spaceInTerminal(e)) return;
     e.preventDefault();
     e.stopPropagation();
-    if (!e.repeat) setPtt(true);
+    if (e.repeat || spaceWait || pttDown) return;
+    if (inTerminal()) {
+      // Tap or hold? Decided on release, or after HOLD_MS.
+      const id = document.activeElement.closest(".pane")?.dataset.id;
+      const pv = id && panes.get(id);
+      spaceWait = { pane: pv, timer: setTimeout(() => { spaceWait = null; setPtt(true); }, HOLD_MS) };
+      return;
+    }
+    setPtt(true);
   }, true);
 
   addEventListener("keyup", (e) => {
+    if (e.code !== "Space") return;
+    if (spaceWait) {                       // a tap: type it
+      e.preventDefault();
+      e.stopPropagation();
+      flushSpace();
+      return;
+    }
     // Release on any space-up while held, even if focus moved into a terminal
     // mid-hold — otherwise the microphone latches down.
-    if (e.code !== "Space" || !pttDown) return;
+    if (!pttDown) return;
     e.preventDefault();
     e.stopPropagation();
     setPtt(false);
   }, true);
   // Losing focus mid-hold would otherwise latch it down forever, recording
   // until something else happened to press space again.
-  addEventListener("blur", () => setPtt(false));
+  addEventListener("blur", () => {
+    // A space still being timed as tap-or-hold would otherwise open the
+    // microphone a moment AFTER the window lost focus, with no keyup coming.
+    if (spaceWait) { clearTimeout(spaceWait.timer); spaceWait = null; }
+    setPtt(false);
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) setPtt(false);
   });
@@ -1121,12 +1301,12 @@
 
   const drawer = $("drawer");
   const scrim = $("scrim");
-  let menuTab = "projects";
+  let menuTab = "setup";
   let projectsCache = [];
   let sessionCwd = null;
 
   const TAB_LOADERS = {
-    setup:    () => send({ t: "setup" }),
+    setup:    () => { send({ t: "setup" }); send({ t: "models" }); send({ t: "menu.settings" }); },
     rules:    () => send({ t: "injected" }),
     health:   () => send({ t: "menu.health" }),
     voice:    () => send({ t: "menu.settings" }),
@@ -1267,6 +1447,15 @@
 
       const b = rowButton(e, "button[data-cwd]");
       if (!b || b.disabled) return;
+      if (simple) {
+        // Simple view: changing folder asks "carry on, or start fresh?"
+        // instead of dropping you into a blank session.
+        closeMenu();
+        const dlg = $("proj-dlg");
+        if (dlg.open) dlg.close();
+        openChooser(b.dataset.cwd, true);
+        return;
+      }
       send({ t: "pane.open", kind: "plain", cwd: b.dataset.cwd, agent: chosenAgent });
       closeMenu();
       const dlg = $("proj-dlg");
@@ -1298,6 +1487,25 @@
     sortSel.addEventListener("change", () => {
       projectSort = sortSel.value;
       send({ t: "project.sort", sort: projectSort });
+    });
+  }
+
+  /* Opening "Add a project" or "Import a workspace" under a long list put
+     the form below the bottom of the dialog: the arrow turned and nothing
+     else visibly happened. Bring it into view and put the cursor in it. */
+  for (const d of document.querySelectorAll("#proj-dlg .proj-more")) {
+    d.addEventListener("toggle", () => {
+      if (!d.open) return;
+      d.scrollIntoView({ block: "nearest" });
+      const first = d.querySelector("input");
+      if (first) first.focus({ preventScroll: true });
+    });
+  }
+  // Enter in a path box does what the button beside it does.
+  for (const [box, btn] of [["proj-add-path", "proj-add"], ["proj-add-name", "proj-add"],
+                            ["proj-scan-path", "proj-scan"]]) {
+    $(box).addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); $(btn).click(); }
     });
   }
 
@@ -1411,9 +1619,10 @@
       <li class="srow">
         <span class="s-dot ${s.live ? "attached" : "past"}"></span>
         <button class="s-main" type="button" data-sid="${esc(s.id)}"
+                data-agent="${esc(s.agent || "claude")}"
                 data-cwd="${esc(s.cwd || sessionCwd || "")}"
                 title="Reopen: the conversation keeps its context">
-          <span class="s-name">${esc(s.title)}</span>
+          ${agentTag(s)}<span class="s-name">${esc(s.title)}</span>
           <span class="s-sub">${esc(s.project || s.branch || "")}</span>
         </button>
         <span class="s-when">${esc(s.ago)}</span>
@@ -1423,7 +1632,15 @@
           : "No sessions on this machine yet."}</li>`;
   }
 
+  // Which agent a past session belongs to. Claude Code rows stay bare, the
+  // way they always looked; every other agent gets a small label.
+  function agentTag(r) {
+    return r.agent && r.agent !== "claude"
+      ? `<span class="ag-tag">${esc(r.agentLabel || r.agent)}</span>` : "";
+  }
+
   function paintSessions(scope, cwd, list) {
+    if (scope === "chooser") { paintChooser(cwd, list || []); return; }
     sessionCwd = cwd;
     if (scope && scope !== "running") pastRows[scope] = list || [];
     // A slow answer must not paint itself into a list you have moved on from.
@@ -1458,7 +1675,7 @@
       return;
     }
     send({
-      t: "pane.resume", sessionId: b.dataset.sid,
+      t: "pane.resume", sessionId: b.dataset.sid, agent: b.dataset.agent,
       cwd: b.dataset.cwd || sessionCwd,
       title: b.querySelector(".s-name").textContent.slice(0, 40),
     });
@@ -1470,7 +1687,7 @@
   function paintHealth(h) {
     const failing = h.failing || 0;
     $("health-line").textContent = failing
-      ? `${failing} thing${failing > 1 ? "s" : ""} need attention.`
+      ? (failing > 1 ? `${failing} things need attention.` : "1 thing needs attention.")
       : "Everything checks out.";
     $("health-line").classList.toggle("problem", failing > 0);
     // surface it on the closed menu too, so a silent breakage still shows
@@ -1521,12 +1738,35 @@
         `<option value="${esc(o.id)}" ${o.id === v.voice ? "selected" : ""}>${
           esc(o.name)} · ${esc(o.gender)}</option>`).join("")}</optgroup>`).join("");
 
+    const sug = new Set(s.suggested || []);
+    const label = (o) => `${o.name} · ${o.lang === "American" || o.lang === "British" ? o.lang + " " : o.lang + " "}${o.gender}`;
+    const all = s.voices || [];
+    const top = all.filter((o) => sug.has(o.id));
+    $("ob-voice-pick").innerHTML =
+      (top.length ? `<optgroup label="Suggested">${top.map((o) =>
+        `<option value="${esc(o.id)}">${esc(label(o))}</option>`).join("")}</optgroup>` : "")
+      + `<optgroup label="All voices">${all.filter((o) => !sug.has(o.id)).map((o) =>
+        `<option value="${esc(o.id)}">${esc(label(o))}</option>`).join("")}</optgroup>`;
+    $("ob-voice-pick").value = v.voice || "";
+    $("ob-speed").value = v.speed != null ? v.speed : 1.06;
+    $("ob-speed-val").textContent = `${Number($("ob-speed").value).toFixed(2)}×`;
+
     const d = s.defaults || {};
+    powerSaved(d);
+    for (const k of ["codexVoiceModel", "opencodeVoiceModel", "macTarget"]) {
+      if (document.activeElement !== $(k)) $(k).value = d[k] || "";
+    }
     const o = s.options || {};
     seg("model-seg", (o.models || []).map((x) => [x, x]), d.model, "v");
     seg("perm-seg", (o.permissionModes || []).map(
       (x) => [x, PERM_LABEL[x] || x]), d.permissionMode, "v");
     seg("whisper-seg", (o.whisper || []).map((x) => [x, x]), d.whisper, "v");
+    // Only agents actually on this machine; a button for one that is not
+    // installed would save a choice the voice silently ignores.
+    const here = new Set((agentState.agents || []).filter((a) => a.installed).map((a) => a.name));
+    const lab = Object.fromEntries((agentState.agents || []).map((a) => [a.name, a.label || a.name]));
+    seg("vagent-seg", (o.voiceAgents || []).filter((x) => x === "auto" || here.has(x))
+      .map((x) => [x, x === "auto" ? "Auto" : (lab[x] || x)]), d.voiceAgent || "auto", "v");
   }
 
   /* The travelled part of the track is painted from the value, because a
@@ -1539,6 +1779,24 @@
     $("speed-val").textContent = `${Number(v).toFixed(2)}×`;
   }
 
+  $("ob-sizes").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-size]");
+    if (!b || modelBusy) return;
+    for (const x of $("ob-sizes").children) x.setAttribute("aria-checked", String(x === b));
+    send({ t: "settings.voice", patch: { size: b.dataset.size } });
+    send({ t: "models" });                // the download total depends on it
+  });
+  $("ob-voice-pick").addEventListener("change", (e) => {
+    send({ t: "settings.voice", patch: { voice: e.target.value } });
+    send({ t: "voice.test" });            // a voice is chosen by ear
+  });
+  $("ob-speed").addEventListener("input", (e) => {
+    $("ob-speed-val").textContent = `${Number(e.target.value).toFixed(2)}×`;
+  });
+  $("ob-speed").addEventListener("change", (e) =>
+    send({ t: "settings.voice", patch: { speed: Number(e.target.value) } }));
+  $("ob-hear").addEventListener("click", () => send({ t: "voice.test" }));
+
   $("speed").addEventListener("input", (e) => paintSpeed(e.target.value));
   $("speed").addEventListener("change", (e) =>
     send({ t: "settings.voice", patch: { speed: Number(e.target.value) } }));
@@ -1546,16 +1804,88 @@
   $("speed-test").addEventListener("click", () => send({ t: "voice.test" }));
   $("voice-pick").addEventListener("change", (e) =>
     send({ t: "settings.voice", patch: { voice: e.target.value } }));
+  $("voice-discover").addEventListener("click", () => {
+    $("discovery-status").textContent = "Checking the Codex cache and OpenCode models…";
+    send({t: "voice.models"});
+  });
+  for (const k of ["codexVoiceModel", "opencodeVoiceModel", "macTarget"]) {
+    const input = $(k);
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") input.blur();
+    });
+    input.addEventListener("change", () => {
+      send({ t: "settings.defaults", patch: { [k]: input.value.trim() } });
+    });
+  }
   [["model-seg", "model"], ["perm-seg", "permissionMode"],
-   ["whisper-seg", "whisper"]].forEach(([id, key]) => {
+   ["whisper-seg", "whisper"], ["vagent-seg", "voiceAgent"]].forEach(([id, key]) => {
     $(id).addEventListener("click", (e) => {
       const b = e.target.closest("button[data-v]");
       if (!b) return;
       const patch = {};
       patch[key] = b.dataset.v;
       send({ t: "settings.defaults", patch });
+      if (key === "voiceAgent") send({ t: "agents" });   // repaint "Talking to"
     });
   });
+
+  // ---- phone: a quick tunnel, a one-time QR, and Allow on this Mac
+  const PH_STATE = {
+    off: "Off.",
+    starting: "Opening a secure link…",
+    "waiting-dns": "Link opened. Waiting for it to be reachable (about 30 seconds)…",
+    ready: "Ready. Scan the code with your phone.",
+    failed: "",
+  };
+  function paintPhoneLink(v) {
+    v = v || {};
+    const st = v.state || "off";
+    const msg = st === "failed" ? (v.error || "Could not open the link.")
+      : (!v.installed && st === "off") ? `Needs cloudflared (free). Install: ${v.install}` : PH_STATE[st];
+    $("ph-state").textContent = msg;
+    const on = st !== "off" && st !== "failed";
+    $("ph-start").hidden = on;
+    $("ph-start").disabled = !v.installed;
+    $("ph-stop").hidden = !on;
+    $("ph-new").hidden = st !== "ready";
+    $("ph-qr").hidden = !(st === "ready" && v.qr);
+    $("ph-how").hidden = $("ph-qr").hidden;
+    if (st === "ready" && v.qr) $("ph-qr").innerHTML = v.qr;
+    $("ph-copy").hidden = !(st === "ready" && v.link);
+    $("ph-copy").dataset.link = v.link || "";
+  }
+  function paintPhoneDevices(list) {
+    list = list || [];
+    $("ph-devs").innerHTML = list.length ? list.map((d) => `
+      <li><span>${esc(d.name)}</span>
+        <span class="ph-st">${d.approved ? (d.scope === "approvals" ? "approvals" : "full") : d.id.slice(-4).toUpperCase()}</span>
+        ${d.approved ? "" : `<button class="lnk" type="button" data-allow="${esc(d.id)}">Approvals only</button>`}
+        <button class="lnk" type="button" data-deny="${esc(d.id)}">${d.approved ? "Remove" : "Deny"}</button></li>`).join("")
+      : `<li class="none">None yet.</li>`;
+    // Someone is waiting: ask in the open, not only inside a closed menu.
+    const p = list.find((d) => !d.approved);
+    $("ph-ask").hidden = !p;
+    if (p) {
+      $("ph-ask").dataset.id = p.id;
+      $("ph-ask-t").textContent = `Match ${p.id.slice(-4).toUpperCase()} on ${p.name}. Choose Approvals only for individual decisions. Full access includes the terminal and screen.`;
+    }
+  }
+  $("ph-start").addEventListener("click", () => send({ t: "phone.link.start" }));
+  $("ph-stop").addEventListener("click", () => send({ t: "phone.link.stop" }));
+  $("ph-new").addEventListener("click", () => send({ t: "phone.link.qr" }));
+  $("ph-copy").addEventListener("click", () => {
+    const l = $("ph-copy").dataset.link;
+    if (l && navigator.clipboard) navigator.clipboard.writeText(l).then(
+      () => toast("Copied. Open it on your phone; it works once."), () => toast("Could not copy."));
+  });
+  $("ph-devs").addEventListener("click", (e) => {
+    const a = e.target.closest("button[data-allow]"), d = e.target.closest("button[data-deny]");
+    if (a) send({ t: "phone.allow", id: a.dataset.allow });
+    if (d) send({ t: "phone.deny", id: d.dataset.deny });
+  });
+  $("ph-allow").addEventListener("click", () => send({ t: "phone.allow", id: $("ph-ask").dataset.id }));
+  $("ph-agent").addEventListener("click", () => send({ t: "phone.allow", scope: "agent", id: $("ph-ask").dataset.id }));
+  $("ph-deny").addEventListener("click", () => send({ t: "phone.deny", id: $("ph-ask").dataset.id }));
 
   // ---- keys
 
@@ -1564,7 +1894,7 @@
      becomes worse than no sheet: it is the one place a user cannot check for
      themselves. */
   const KEYS = [
-    ["space", "Hold to talk, release to send"],
+    ["space", "Hold to talk, release to send. In a terminal, a quick tap still types a space"],
     ["⌘K", "Command palette: every action, by name"],
     ["⌘/", "This list"],
     ["/", "Jump to the prompt"],
@@ -1609,13 +1939,22 @@
 
   let gitState = { files: [] };
 
+  let lastTarget = null;
   function paintTarget(t) {
     // "talking to" is the safety line for push-to-talk: you are about to
     // dictate into a real session and you should be able to see which one
     // without clicking anything. The clone is named as the clone rather than
     // as "voice", because that is what it is and it is the resting state.
     const el = $("target-name");
-    if (!t) { el.textContent = "—"; el.title = ""; return; }
+    lastTarget = t;
+    if (!t) {
+      // No voice pane: the voice answers through an agent run headless
+      // (OpenCode, Codex, ...). Name that agent instead of a bare dash.
+      const va = agentState && agentState.voiceAgent;
+      el.textContent = va && va.headless ? `${va.label} (voice)` : "—";
+      el.title = va && va.headless ? "Each sentence goes to this agent in the current folder" : "";
+      return;
+    }
     el.textContent = t.kind === "voice" ? "your clone" : (t.title || "—");
     el.title = t.cwd || "";
   }
@@ -1624,6 +1963,7 @@
     gitState = g || { files: [] };
     const files = gitState.files || [];
 
+    simpleSync();
     $("here-name").textContent = gitState.project || "—";
     $("here-path").textContent = gitState.cwd || "";
     $("here-branch-name").textContent =
@@ -2011,6 +2351,14 @@
     const w0 = v.whisper || {};
     const done = modelsReady();
 
+    $("ob-sizes").innerHTML = (v.sizes || []).map((o) => `
+      <button type="button" role="radio" class="ob-size" data-size="${esc(o.id)}"
+              aria-checked="${String(o.id === v.size)}">
+        <span class="ob-size-top"><b>${esc(o.label)}</b><span>${MB(o.bytes)}</span></span>
+        <span class="ob-size-note">${esc(o.note)}</span>
+      </button>`).join("");
+    $("ob-voice").classList.toggle("no-kokoro", v.size === "system");
+
     $("mdl-list").innerHTML = v.items.map((i) => `
       <li class="${i.present ? "have" : ""}" data-name="${esc(i.name)}">
         <span class="mdl-dot"></span>
@@ -2043,7 +2391,7 @@
       /* Say what it costs in the units people actually worry about, and say
          the private part out loud -- this is the moment somebody wonders
          whether their voice is about to go to a server. */
-      $("mdl-cost").textContent = modelBusy ? "" : "Downloaded once. Nothing leaves this machine.";
+      $("mdl-cost").textContent = modelBusy ? "" : "Downloaded once. Speech recognition runs on this Mac. Your agent can receive the transcript.";
     }
     setBusy(modelBusy);
     maybeOpenFirstRun();
@@ -2143,57 +2491,394 @@
     send({ t: "models.cancel" });
   });
 
-  /* FIRST RUN OPENS ITSELF.
+  const power = $("power");
+  const form = $("power-form");
+  const names = { claude: "Claude", codex: "Codex", opencode: "Free" };
+  // Every state setup_ctl._availability can report, in words that say what is true here.
+  const POWER_LABELS = { ready: "Ready on this Mac", missing: "Not on this Mac yet",
+    "signed out": "Installed, not signed in", unknown: "Could not check sign-in" };
+  let powerState;
+  let saving = null;
+  let offline = false;
+  let setupWait = null;
+  let level = "off";
+  let pendingDrive = null;
+  let accessPoll;
+  const permission = $("drive-permission");
+  const example = $("drive-example").textContent.trim();
 
-     A window that says nothing about setup is one you use for a week before
-     discovering it had a setup page. The Setup PAGE, not the interview: the
-     free step comes first, because backfilling sessions you have already had
-     asks you nothing and is a better source than answering questions.
+  function driveMode(on) {
+    document.body.classList.toggle("driving", on);
+    $("drive-task").setAttribute("aria-pressed", String(on));
+    $("drive-code").setAttribute("aria-pressed", String(!on));
+    const input = $("prompt-input");
+    input.placeholder = on ? "Type it here, or hold space and talk" : "Message your coding agent";
+    input.setAttribute("aria-label", on ? "What should I do on your Mac?" : input.placeholder);
+    $("drive-image").checked = false;
+    $("mode-dispatch").checked = false;
+    applyLayout();
+    if (on) input.focus();
+  }
 
-     THE DECISION NEEDS THREE MESSAGES THAT ARRIVE INDEPENDENTLY, which is why
-     it is not inside any one of their handlers. It used to live in paintSetup
-     and read `ivState`, a variable filled by a DIFFERENT message -- so when
-     `setup` arrived first, which is the common order because it is the cheaper
-     call, the condition saw null and skipped. It only ran once, so the panel
-     then never opened at all: a fresh install with nothing set up, and nothing
-     on screen to say so. Reported exactly that way.
+  function paintProvider() {
+    const name = powerState.current;
+    $("drive-power").textContent = names[name] ? "Powered by " + names[name] + ". Change" : "Choose what powers Leel";
+    // Consent to the web route is never implied: the badge shows only while it is on.
+    $("drive-web").hidden = !powerState.web;
+    $("drive-images").hidden = !["claude", "codex"].includes(name);
+    if ($("drive-images").hidden) $("drive-image").checked = false;
+  }
 
-     So each handler calls this, and this decides when it has enough to. */
-  function maybeOpenFirstRun() {
-    if (firstRunShown) return;
-    if (!setupState || !ivState || !modelState) return;   // wait for all three
+  // The chat sites the web route can use: which are ticked, which are signed in.
+  const WEB_WORDS = { "ready": "Signed in", "sign in": "Not signed in",
+    "human": "Asks if you are human. Open it once yourself",
+    "unreachable": "Did not load", "not connected": "Chrome is not connected yet" };
+  let webFound = {};
 
-    const needsSetup = !!setupState.needed && !ivState.answered;
-    // Missing speech models are the more urgent of the two: without them the
-    // microphone opens and holding space does nothing at all.
-    const needsModels = !modelsReady();
-    if (!needsSetup && !needsModels) return;
+  function webChosen() {
+    return [...$("web-list").querySelectorAll("input:checked")].map(i => i.value);
+  }
 
+  function paintSites() {
+    const list = $("web-list");
+    if (!powerState || !powerState.sites) return;
+    const chosen = list.children.length ? webChosen() : (powerState.webSites || ["chatgpt"]);
+    list.textContent = "";
+    for (const site of powerState.sites) {
+      const row = document.createElement("li");
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = site.key;
+      box.checked = chosen.includes(site.key);
+      const name = document.createElement("b");
+      name.textContent = site.name;
+      const state = document.createElement("small");
+      const found = webFound[site.key];
+      state.textContent = " " + site.maker + (found && found !== "not connected" ? ". " + WEB_WORDS[found] : "")
+        + (site.tested ? "" : ". Not yet tested on the live site");
+      label.append(box, " ", name, state);
+      row.append(label);
+      if (found !== "ready") {
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "btn-ghost";
+        open.textContent = "Open to sign in";
+        open.onclick = () => send({ t: "web.open", site: site.key });
+        row.append(" ", open);
+      }
+      list.append(row);
+    }
+  }
+
+  function webAccounts(found) {
+    webFound = found || {};
+    paintSites();
+    const ready = Object.values(webFound).filter(v => v === "ready").length;
+    $("web-check").disabled = false;
+    const apart = Object.values(webFound).every(v => v === "not connected");
+    $("web-connect").hidden = !apart;
+    $("web-status").textContent = apart
+      ? "Chrome is not connected to Leel yet. Press Connect Chrome. It is needed once."
+      : ready ? ready + " signed in. Sign in to more for extra room when one hits its limit."
+      : "None is signed in yet. Open one, sign in, then check again.";
+  }
+
+  window.leelWebAccounts = webAccounts;
+  window.leelWebConnect = (folder) => {
+    $("web-status").textContent = "In the Chrome page that opened: 1. Turn on Developer mode, top right. "
+      + "2. Click Load unpacked. 3. Press Cmd Shift G, paste (the folder is already copied), press Return, "
+      + "then choose it. Then come back and check again. The folder: " + folder;
+  };
+  $("web-connect").onclick = () => send({ t: "web.connect" });
+  $("web-check").onclick = () => {
+    $("web-check").disabled = true;
+    $("web-status").textContent = "Checking. A small Chrome window opens and closes for each site…";
+    send({ t: "web.accounts" });
+  };
+
+  function powerHint() {
+    const name = form.elements.power.value;
+    $("web-choice").hidden = name !== "opencode";
+    if (name !== "opencode") $("power-web").checked = false;
+    $("web-sites").hidden = !$("power-web").checked;
+    if (!$("web-sites").hidden && !$("web-list").children.length) paintSites();
+    if (!powerState || !name) return;
+    const web = $("power-web").checked;
+    const state = powerState.agents[name];
+    const missing = state === "missing";
+    const needsLogin = state === "signed out";
+    const app = name === "opencode" ? "OpenCode" : names[name];
+    $("power-install").hidden = web || !(missing || needsLogin || state === "unknown");
+    $("power-install").textContent = !missing ? "Sign in to " + app
+      : !powerState.npm ? "Get Node.js" : "Install " + app;
+    $("power-save").disabled = offline || (!web && (missing || needsLogin));
+    // One state, one next step. The wording is for someone who has never seen a terminal.
+    $("power-next").textContent = offline
+      ? "Leel lost its connection and is reconnecting. This continues by itself."
+      : web ? "Continue turns on web chat for Drive. It needs the Leel extension in Chrome. Voice and coding still use the free models."
+      : missing && !powerState.npm ? app + " needs a free tool called Node.js first. Get Node.js, install it, then press Check again. If nothing changes, quit and reopen Leel."
+      : missing ? app + " is not on this Mac yet. Install adds it. A panel opens to show the progress, and Leel brings you back here when it is done."
+      : needsLogin ? app + " is installed but not signed in. Sign in opens its own sign-in steps. Leel never sees your password, and brings you back here when you are done."
+      : state === "unknown" ? "Leel could not tell if " + app + " is signed in. Press Check again. If it still cannot tell, you can continue and try it."
+      : names[name] + " is ready. Continue to try a first task.";
+  }
+
+  function powerOffline() {
+    offline = true;
+    $("power-save").disabled = true;
+    const text = "Leel lost its connection and is reconnecting. This continues by itself.";
+    if (power.open) $("power-next").textContent = text;
+  }
+
+  function showPower() {
+    const p = powerState;
+    if (!power.open) {
+      form.reset();
+      power.showModal();
+    }
+    if (!p) return;
+    for (const name of Object.keys(names)) $("power-" + name).textContent = POWER_LABELS[p.agents[name]] || POWER_LABELS.unknown;
+    if (!form.elements.power.value) {
+      form.elements.power.value = p.selected;
+      $("power-web").checked = p.web;
+      $("web-choice").open = p.web;
+      form.querySelector("input:checked").focus();
+    }
+    powerHint();
+  }
+
+  function pollSetup() {
+    if (!setupWait) return;
+    if (Date.now() > setupWait.deadline) {
+      setupWait = null;
+      toast("Setup is taking a while. When it finishes, press “Choose what powers Leel” to check again.");
+      return;
+    }
+    send({t: "setup"});
+  }
+
+  function setupStarted(m) {
+    if (power.open) power.close();
+    driveMode(false);
+    closeChooser();
+    send({ t: "pane.focus", id: m.id });
+    if (m.name === "driver") {
+      cancelDrive();
+      toast("Installing Cua Driver. Leave this window open while it finishes.");
+    } else {
+      const app = m.name === "opencode" ? "OpenCode" : names[m.name];
+      toast(m.action === "login"
+        ? "Finish signing in to " + app + " in the panel that opened. Leel brings you back when it is done."
+        : "Installing " + app + " in the panel that opened. Leel brings you back when it is done.");
+    }
+    setupWait = { name: m.name, action: m.action, deadline: Date.now() + 300000 };
+    setTimeout(pollSetup, 2000);
+  }
+
+  $("drive-power").onclick = () => {
+    setupWait = null;
+    showPower();
+    send({ t: "setup" });
+  };
+  $("power-install").onclick = () => {
+    if ($("power-install").hidden) return;
+    const name = form.elements.power.value;
+    const missing = powerState.agents[name] === "missing";
+    if (missing && !powerState.npm) {
+      send({t: "setup.node"});
+      return;
+    }
+    send({t: "setup.provider", name, action: missing ? "install" : "login"});
+  };
+  $("power-later").onclick = () => power.close();
+  power.onclose = () => {
     firstRunShown = true;
-    openMenu("setup");
+    document.body.classList.remove("first-run");
+  };
+  $("power-check").onclick = () => {
+    $("power-next").textContent = "Checking sign-in…";
+    send({ t: "setup" });
+  };
+  form.onchange = powerHint;
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if ($("power-save").disabled) return;
+    if (!sock || sock.readyState !== WebSocket.OPEN) {
+      powerOffline();
+      return;
+    }
+    const agent = form.elements.power.value;
+    saving = { agent, voiceAgent: agent, driveWeb: agent === "opencode" && $("power-web").checked };
+    const sites = webChosen();
+    if (saving.driveWeb && !sites.length) {
+      $("power-next").textContent = "Tick at least one chat site, or untick web chat.";
+      saving = null;
+      return;
+    }
+    if (saving.driveWeb) saving.webSites = sites;
+    if (agent === "opencode" && powerState.first) saving.opencodeVoiceModel = "";
+    send({ t: "settings.defaults", patch: saving });
+  };
 
-    /* AND GIVE THE KEYBOARD BACK TO THE TERMINAL.
+  function powerSaved(d) {
+    if (!powerState) return;
+    powerState.current = d.voiceAgent;
+    if (names[d.voiceAgent]) powerState.selected = d.voiceAgent;
+    powerState.web = d.driveWeb === true;
+    if (Array.isArray(d.webSites)) powerState.webSites = d.webSites;
+    paintProvider();
+    if (!saving || !Object.keys(saving).every(k => JSON.stringify(d[k]) === JSON.stringify(saving[k]))) return;
+    saving = null;
+    if (!power.open) return;
+    power.close();
+    driveMode(true);
+    $("drive-example").focus();
+    if (powerState.first && level === "off") beginDrive(example, false);
+    powerState.first = false;
+  }
 
-       First run is the one moment a session is most likely to be ASKING
-       something -- Claude Code's bypass-permissions warning wants a number and
-       Enter before it will do anything at all. Opening a panel over that and
-       taking the keyboard with it means the question cannot be answered, and
-       the app looks frozen on the very first screen. The panel is a thing to
-       read; the terminal is the thing to type into. */
-    setTimeout(restoreKeyboardToPane, 60);
+  function askAccess(title, note, next, action, choose = false) {
+    $("permission-title").textContent = title;
+    $("permission-note").textContent = note;
+    $("permission-look").hidden = !choose;
+    $("permission-next").textContent = next;
+    $("permission-next").onclick = action;
+    if (!permission.open) permission.showModal();
+  }
+  function cancelDrive() {
+    clearTimeout(accessPoll);
+    pendingDrive = null;
+    permission.close();
+  }
+  $("permission-cancel").onclick = cancelDrive;
+  permission.oncancel = cancelDrive;
+
+  function grantLevel(value) {
+    if (!pendingDrive) return;
+    pendingDrive.awaiting = value;
+    send({ t: "hands.level", v: value });
+  }
+  $("permission-look").onclick = () => grantLevel("watch");
+
+  function beginDrive(text, image) {
+    if (!text) { toast("Describe a task first."); return; }
+    if (!names[powerState?.current]) { showPower(); return; }
+    if (!sock || sock.readyState !== WebSocket.OPEN) {
+      toast("Disconnected. Wait for Leel to reconnect.");
+      return;
+    }
+    pendingDrive = {text, image};
+    if (level === "off") {
+      askAccess("How much may Leel do on your Mac?",
+        "Right now Leel cannot see or touch anything.\n" +
+        "Ask first (recommended): Leel can read your apps, and asks you before every click or keystroke.\n" +
+        "Look only: Leel can read, and never acts.\n" +
+        "Cancel: nothing changes.\n" +
+        "You can change this anytime under Mac access. " +
+        (text === example ? "This first task only lists the names of your open apps. It does not read what is in them."
+          : "The text Leel reads from your apps is sent to the AI you chose."),
+        text === example ? "Ask first and list apps" : "Ask first", () => grantLevel("ask"), true);
+    } else checkAccess();
+  }
+
+  function checkAccess() {
+    if (!pendingDrive) return;
+    if (pendingDrive.text === example && !pendingDrive.image) return sendDrive();
+    send({t: "setup.access"});
+  }
+
+  function accessResult(v) {
+    if (!pendingDrive || pendingDrive.awaiting) return;
+    if (!v.driver) {
+      askAccess("Install Cua Driver?", "Leel needs this free Mac app to read and use controls. This downloads the installer from cua.ai.",
+        "Install Cua Driver", () => send({ t: "setup.provider", name: "driver", action: "install" }));
+      return;
+    }
+    const needed = !v.accessibility ? "accessibility" : pendingDrive.image && !v.screen ? "screen" : "";
+    if (!needed) return sendDrive();
+    const screen = needed === "screen";
+    const title = screen ? "Screen Recording" : "Accessibility";
+    const why = screen ? "You chose screenshots for this task. macOS asks before Leel may share a picture of a window with the AI you chose."
+      : "This task needs to read buttons and text in your apps. macOS asks before any app may do that.";
+    askAccess("Allow " + title + "?", why + " In System Settings, enable Cua Driver. Use + to add it from Applications if missing.",
+      "Open " + title, () => {
+        pendingDrive.poll = Date.now() + 120000;
+        send({ t: "setup.access", open: needed });
+      });
+    if (pendingDrive.poll > Date.now()) {
+      clearTimeout(accessPoll);
+      accessPoll = setTimeout(checkAccess, 2000);
+    }
+  }
+
+  function sendDrive() {
+    const {text, image} = pendingDrive;
+    cancelDrive();
+    if (level === "off") return;
+    send({ t: "say", text: (image ? "Drive with image: " : "Drive: ") + text });
+    chatAdd("you", text, false);
+    if ($("prompt-input").value.trim() === text) $("prompt-input").value = "";
+    $("drive-image").checked = false;
+    $("drive-more").hidden = false;
+  }
+  $("drive-example").onclick = () => beginDrive(example, false);
+  $("drive-more").onclick = e => {
+    if (e.target.tagName !== "BUTTON") return;
+    $("prompt-input").value = e.target.textContent;
+    $("prompt-input").focus();
+  };
+  $("drive-task").onclick = () => driveMode(true);
+  $("drive-code").onclick = () => driveMode(false);
+  $("drive-menu").onclick = () => openMenu();
+  $("drive-stop").onclick = () => send({ t: "drive.stop" });
+  let lastEscape = -Infinity;
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || e.repeat || $("drive-stop").hidden) return;
+    const now = performance.now();
+    if (now - lastEscape < 650) send({ t: "drive.stop" });
+    lastEscape = now;
+  }, true);
+
+  function maybeOpenFirstRun() {
+    if (firstRunShown || !powerState) return;
+    firstRunShown = true;
+    if (!setupWait && powerState.first && drawer.hidden && !document.querySelector("dialog[open]")) showPower();
   }
 
   function paintSetup(v) {
     setupState = v;
+    if (v.power) {
+      powerState = v.power;
+      offline = false;
+      paintProvider();
+      if (setupWait) {
+        if (setupWait.name === "driver" && powerState.driver) {
+          setupWait = null;
+          driveMode(true);
+          toast("Cua Driver is ready. Send your task again.");
+        } else {
+          const state = powerState.agents[setupWait.name];
+          if (state === "ready" || (setupWait.action === "install" && state && state !== "missing")) {
+            powerState.selected = setupWait.name;
+            setupWait = null;
+            driveMode(true);
+            showPower();
+          } else setTimeout(pollSetup, 3000);
+        }
+      }
+      if (power.open) showPower();
+    }
     const done = new Set(v.done);
 
     $("setup-line").textContent = v.vaultNotes
-      ? `${v.vaultNotes} notes in ${v.vault}`
+      ? `${v.vaultNotes} note${v.vaultNotes === 1 ? "" : "s"} in ${v.vault}`
       : `Nothing in your vault yet. ${v.vault}`;
 
     // The Setup badge only shows while there is something to do. A permanent
     // dot on a menu is a thing people stop seeing within a day.
     $("setup-flag").hidden = !v.needed;
+    $("hb-flag").hidden = !v.needed;
     $("menu-flag").hidden = $("menu-flag").hidden && !v.needed;
 
     maybeOpenFirstRun();
@@ -2210,6 +2895,11 @@
     $("setup-cost").textContent = left.some((s) => s.costs)
       ? "one step spends model tokens" : "";
     $("setup-detail").open = !left.length && done.size > 0;
+
+    // The picker is the first thing on the card until history is imported.
+    const needPick = !done.has("backfill");
+    $("setup-pick").hidden = !needPick;
+    if (needPick && !drawer.hidden && menuTab === "setup") { askPick(); syncPick(); }
 
     $("setup-steps").innerHTML = v.steps.map((s, i) => `
       <li class="step ${done.has(s.id) ? "done" : ""}">
@@ -2232,7 +2922,8 @@
     if (!b) return;
     $("setup-log").hidden = false;
     $("setup-log").textContent = "";
-    send({ t: "setup.run", step: b.dataset.step, dry: b.dataset.dry === "1" });
+    send({ t: "setup.run", step: b.dataset.step, dry: b.dataset.dry === "1",
+           ids: b.dataset.step === "backfill" ? [...picked] : undefined });
   });
 
   /* ------------------------------------------------------- the interview
@@ -2329,10 +3020,116 @@
     send({ t: "interview.finish" });
   });
 
+  /* ------------------------------------------------- the session picker
+
+     Every Claude Code session on this machine, grouped by project, unticked
+     until a person chooses what to import.
+     "Set it up" imports exactly what is ticked. Sessions already in the vault
+     show as "in" and stay unticked: importing them again changes nothing. */
+  let pick = null;              // the inventory from the server
+  const picked = new Set();
+  let pickAsked = false;
+
+  function askPick() {
+    if (pickAsked) return;
+    pickAsked = true;
+    send({ t: "setup.sessions" });
+  }
+
+  function ago(sec) {
+    const d = Math.max(0, Date.now() / 1000 - sec);
+    if (d < 3600) return `${Math.max(1, Math.round(d / 60))}m`;
+    if (d < 86400) return `${Math.round(d / 3600)}h`;
+    if (d < 86400 * 60) return `${Math.round(d / 86400)}d`;
+    return `${Math.round(d / (86400 * 30))}mo`;
+  }
+
+  function paintPick(v) {
+    pick = v;
+    picked.clear();
+    const prior = new Set(v.picked || []);
+    for (const g of v.groups || []) for (const s of g.sessions) {
+      if (s.already) continue;
+      if (prior.has(s.id)) picked.add(s.id);
+    }
+    if (v.error) { $("pick-count").textContent = `Could not read your sessions: ${v.error}`; return; }
+    if (!v.total) {
+      $("pick-count").textContent = "No coding sessions on this machine yet (Claude Code, OpenCode, Codex). Start working and they are captured as you go.";
+      $("pick-list").innerHTML = "";
+      return;
+    }
+    $("pick-list").innerHTML = (v.groups || []).map((g, gi) => {
+      const fresh = g.sessions.filter((s) => !s.already);
+      return `
+      <li class="pick-proj ${g.noise ? "noise" : ""}">
+        <details>
+          <summary>
+            <input type="checkbox" data-g="${gi}" ${fresh.length ? "" : "disabled"}
+                   aria-label="all sessions in ${esc(g.project)}">
+            <span class="p-name">${esc(g.project)} <span class="p-path">${esc(g.cwd || "")}</span></span>
+            <span class="p-n" data-gn="${gi}"></span>
+          </summary>
+          <ul class="pick-sess">${g.sessions.map((s) => `
+            <li><label>
+              <input type="checkbox" data-s="${esc(s.id)}" ${s.already ? "disabled" : ""}>
+              ${agentTag(s)}<span class="s-t" title="${esc(s.title)}">${esc(s.title)}</span>
+            </label>
+            ${s.already ? `<span class="s-in">in</span>` : ""}
+            <span class="s-d">${ago(s.mtime)}</span></li>`).join("")}
+          </ul>
+        </details>
+      </li>`;
+    }).join("");
+    syncPick();
+  }
+
+  function syncPick() {
+    if (!pick) return;
+    let fresh = 0;
+    (pick.groups || []).forEach((g, gi) => {
+      const ids = g.sessions.filter((s) => !s.already).map((s) => s.id);
+      fresh += ids.length;
+      const on = ids.filter((id) => picked.has(id)).length;
+      const box = document.querySelector(`#pick-list input[data-g="${gi}"]`);
+      if (box) { box.checked = ids.length > 0 && on === ids.length; box.indeterminate = on > 0 && on < ids.length; }
+      const n = document.querySelector(`#pick-list [data-gn="${gi}"]`);
+      if (n) n.textContent = `${on}/${g.sessions.length}`;
+    });
+    document.querySelectorAll("#pick-list input[data-s]").forEach((b) => { b.checked = picked.has(b.dataset.s); });
+    const projects = (pick.groups || []).filter((g) => g.sessions.some((s) => picked.has(s.id))).length;
+    const already = pick.already ? ` · ${pick.already} already in` : "";
+    $("pick-count").textContent =
+      `${picked.size} of ${fresh} sessions picked, ${projects} project${projects === 1 ? "" : "s"}${already}`;
+    if (setupState && !(setupState.done || []).includes("backfill")) {
+      $("setup-all").textContent = picked.size ? `Import ${picked.size} and set it up` : "Set it up without history";
+    }
+  }
+
+  $("pick-list").addEventListener("change", (e) => {
+    const b = e.target;
+    if (b.dataset.g !== undefined) {
+      const g = pick.groups[Number(b.dataset.g)];
+      for (const s of g.sessions) if (!s.already) b.checked ? picked.add(s.id) : picked.delete(s.id);
+    } else if (b.dataset.s) {
+      b.checked ? picked.add(b.dataset.s) : picked.delete(b.dataset.s);
+    }
+    syncPick();
+  });
+  // A click on the project checkbox must not also open or close its fold.
+  $("pick-list").addEventListener("click", (e) => {
+    if (e.target.matches("summary input")) e.stopPropagation();
+  }, true);
+  $("pick-all").addEventListener("click", () => {
+    if (!pick) return;
+    for (const g of pick.groups) for (const s of g.sessions) if (!s.already) picked.add(s.id);
+    syncPick();
+  });
+  $("pick-none").addEventListener("click", () => { picked.clear(); syncPick(); });
+
   $("setup-all").addEventListener("click", () => {
     $("setup-log").hidden = false;
     $("setup-log").textContent = "";
-    send({ t: "setup.run", step: "all" });
+    send({ t: "setup.run", step: "all", ids: [...picked] });
   });
 
   $("setup-dismiss").addEventListener("click", () => {
@@ -2359,6 +3156,7 @@
     // The server owns which agent is chosen -- it is what `+` actually uses,
     // and it survives a reload. The page only overrides it on a click.
     if (agentState.chosen) chosenAgent = agentState.chosen;
+    paintTarget(lastTarget);
     const here = agentState.agents.filter((a) => a.installed);
 
     // Never leave the picker naming an agent that is not here. If the chosen
@@ -2654,7 +3452,17 @@
        of the click you were trying to make. The button does its own job; it
        does not need the pane selected first. */
     if (e.target.closest(".pane-acts")) return;
-    send({ t: "pane.focus", id: el.dataset.id });
+    /* CLICKS INSIDE A CLAUDE CODE TERMINAL.
+       Claude Code turns on mouse reporting, so xterm turns a click into a
+       press and a release sent to the app. Selecting the pane round-trips to
+       the server, which re-renders every pane and refits every terminal --
+       between the press and the release. In WebKit (the app window) the
+       release then never reached xterm, and the click did nothing. Re-select
+       only a pane that is not already selected, and never re-focus on top of
+       xterm's own handling of a click on its screen. */
+    const already = el.classList.contains("focused");
+    if (!already) send({ t: "pane.focus", id: el.dataset.id });
+    if (e.target.closest(".xterm-screen")) return;
 
     /* AND PUT THE CURSOR IN THE TERMINAL.
 
@@ -2693,6 +3501,7 @@
   }, true);
 
   addEventListener("keydown", (e) => {
+    if ($("power").open || permission.open) return;
     const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)
                    || document.activeElement.closest(".pane-term");
 
@@ -2730,6 +3539,138 @@
     layoutColumns();
     panes.forEach((p) => p.refit());
   });
+
+  /* ------------------------------------------------------- simple view
+
+     ONE FOLDER, ONE TERMINAL, THE VOICE BESIDE IT. The tiled layout (git
+     rail, every session at once, hands, dispatch, meters) is still in the
+     code but not offered: the first screen someone sees should need no
+     explaining, and a switch to a busier one was only ever a way to get lost. */
+  const simple = true;
+  let chooserCwd = null;         // the folder the chooser is showing
+  let chooserAsked = false;      // first-load chooser, once
+
+  function applyLayout() {
+    document.body.classList.toggle("simple", simple);
+    simpleSync();
+    requestAnimationFrame(() => { layoutColumns(); panes.forEach((p) => p.refit()); });
+  }
+
+  /* The one pane on screen: the selected session, or failing that the
+     newest, never the voice clone's own session (it is the orb on the right,
+     not a terminal you type in). */
+  function soloPane() {
+    const all = [...panes.values()].filter((p) => p.info);
+    // A hidden session that is waiting on you (a trust prompt, a permission
+    // question) comes to the front until it is answered, or it waits forever.
+    const stuck = all.find((p) => p.info.kind === "voice" && p.info.state === "blocked");
+    if (stuck) return stuck;
+    const list = all.filter((p) => p.info.kind !== "voice");
+    return list.find((p) => p.info.focused) || list[list.length - 1] || null;
+  }
+
+  function simpleSync() {
+    if (!document.body) return;
+    const solo = simple ? soloPane() : null;
+    panes.forEach((p) => p.el.classList.toggle("solo", p === solo));
+    if (simple) {
+      $("panes-empty").style.display = "none";
+      if (!document.body.classList.contains("driving") && !solo && !chooserAsked && $("chooser").hidden) {
+        // nothing open yet: offer this folder's sessions
+        const cwd = gitState.cwd;
+        if (cwd) { chooserAsked = true; openChooser(cwd, false); }
+      }
+      if (solo) solo.refit && requestAnimationFrame(() => solo.refit());
+    }
+    simpleBar();
+  }
+
+  function simpleBar() {
+    const solo = soloPane();
+    const cwd = (!$("chooser").hidden && chooserCwd) || (solo && solo.info.cwd) || gitState.cwd || "";
+    const name = cwd ? cwd.replace(/\/+$/, "").split("/").pop() : "";
+    $("hb-name").textContent = name || "No folder";
+    $("hb-path").textContent = cwd ? `‎${cwd}` : "";
+    $("hb-path").title = cwd;
+    $("hb-sessions").hidden = !cwd;
+    $("hb-new").hidden = !cwd;
+  }
+
+  function currentCwd() {
+    const solo = soloPane();
+    return (solo && solo.info.cwd) || gitState.cwd || chooserCwd || "";
+  }
+
+  function openChooser(cwd, fromSwitch) {
+    chooserCwd = cwd;
+    const name = cwd.replace(/\/+$/, "").split("/").pop();
+    $("ch-title").textContent = `Pick up where you left off in ${name}`;
+    $("ch-list").innerHTML = `<li class="loading">Reading this folder's sessions…</li>`;
+    $("ch-close").hidden = !soloPane();
+    $("chooser").hidden = false;
+    $("chooser").dataset.autostart = fromSwitch ? "1" : "";
+    simpleBar();
+    send({ t: "menu.sessions", scope: "chooser", cwd });
+  }
+  function closeChooser() {
+    $("chooser").hidden = true;
+    chooserCwd = null;
+    simpleBar();
+    const solo = soloPane();
+    if (solo) solo.grabKeyboard();
+  }
+
+  function paintChooser(cwd, rows) {
+    if ($("chooser").hidden || cwd !== chooserCwd) return;
+    if (!rows.length) {
+      $("ch-list").innerHTML = `<li class="none">No earlier sessions in this folder.</li>`;
+      // Switching to a folder with no history: nothing to choose between.
+      if ($("chooser").dataset.autostart === "1") startNew();
+      return;
+    }
+    $("ch-list").innerHTML = rows.map((r) => `
+      <li><button class="ch-row" type="button" data-sid="${esc(r.id)}" data-agent="${esc(r.agent || "claude")}" title="Reopen with its context">
+        ${agentTag(r)}<span class="ch-t">${esc(r.title)}</span>
+        ${r.live ? `<span class="ch-live">open</span>` : ""}
+        ${r.branch ? `<span class="ch-b">${esc(r.branch)}</span>` : ""}
+        <span class="ch-a">${esc(r.ago)}</span>
+      </button></li>`).join("");
+  }
+
+  function startNew() {
+    const cwd = chooserCwd || currentCwd();
+    if (!cwd) return;
+    send({ t: "pane.open", kind: "plain", cwd, agent: chosenAgent });
+    closeChooser();
+  }
+
+  $("ch-new").addEventListener("click", startNew);
+  $("ch-close").addEventListener("click", closeChooser);
+  $("ch-list").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sid]");
+    if (!b) return;
+    // Already open in a pane: go to it rather than starting a second copy.
+    const live = [...panes.values()].find((p) => p.info && p.info.sessionId === b.dataset.sid);
+    if (live) { send({ t: "pane.focus", id: live.info.id }); closeChooser(); focusTerminal(live.info.id); return; }
+    send({ t: "pane.resume", sessionId: b.dataset.sid, agent: b.dataset.agent, cwd: chooserCwd,
+           title: b.querySelector(".ch-t").textContent.slice(0, 40) });
+    closeChooser();
+    toast("Reopening that session, with its context.");
+  });
+  $("hb-new").addEventListener("click", () => { chooserCwd = null; $("chooser").hidden = true; startNewIn(currentCwd()); });
+  function startNewIn(cwd) { if (cwd) send({ t: "pane.open", kind: "plain", cwd, agent: chosenAgent }); }
+  $("hb-sessions").addEventListener("click", () => {
+    if (!$("chooser").hidden) { closeChooser(); return; }
+    const cwd = currentCwd();
+    if (cwd) openChooser(cwd, false);
+  });
+  $("hb-folder").addEventListener("click", () => {
+    send({ t: "menu.projects" });
+    $("proj-dlg").showModal();
+  });
+  $("hb-menu").addEventListener("click", () => openMenu());
+
+  applyLayout();
 
   connect();
 })();

@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Leel",
+  "version": "0.2.1",
+  "description": "Lets Leel on this computer use the chat sites you are signed in to in Chrome. It can only see the sites listed here.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp0yVt2Lj/STbWomY5dSvz/UtXOqHuyunbk9gjXFcYK+mmvPcjUJHsV1lmeWXhm5Nv6Vd12eUNZ3U+qThcikDTeaj2EgxaEkFIjzj6C3Yv+SAjq4Mwy6U3mC1A1b9Vey5UOYqoIXxH7tUX3vBcuIUf0esM2SwydupAnjvBFYULFX1pYB97k01fVBebVxFnbFbN3gYiwVmtvHExdCNOWaJXhuK7iHqwGrPAz5Fc1/mjHK+glRgGudrJMSU2TZJEEl1MqhZCMjJKnJ0w4RKznK4EH5EYPkmjm+7EYjO865IgiVMhXgQ2gtp22LP8f8uWowcISeQ+U5Qi0fI2OyQptoo5wIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "nativeMessaging",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*",
+    "https://chat.deepseek.com/*",
+    "https://copilot.microsoft.com/*",
+    "https://chat.mistral.ai/*",
+    "https://grok.com/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  }
+}
