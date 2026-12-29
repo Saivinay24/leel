@@ -33,13 +33,19 @@ PLACEHOLDER_USERS = {"you", "me", "example", "name", "user", "username"}
 HOME_PATH = re.compile(r"/Users/([A-Za-z0-9_.\-]+)")
 
 
+GENERIC_ACCOUNTS = {"runner", "ubuntu", "admin", "administrator", "guest", "docker", "vscode",
+                    "codespace", "jenkins", "circleci", "builder", "ec2-user", "gitpod"}
+
+
 def terms() -> list[str]:
     out: list[str] = []
     try:
         user = getpass.getuser()
     except Exception:
         user = ""
-    if len(user) >= 5:
+    # A shared build machine's account is a plain word, not a person, and it
+    # turns up in ordinary prose. The check is for the author's own machine.
+    if len(user) >= 5 and user.lower() not in GENERIC_ACCOUNTS:
         out.append(user)
     home = str(Path.home())
     if home not in ("/", "") and home.startswith("/Users/"):
