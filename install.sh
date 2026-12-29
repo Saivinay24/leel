@@ -28,7 +28,9 @@ set -eu
 
 REPO_URL="https://github.com/Saivinay24/leel"
 REPO_SLUG="Saivinay24/leel"
-DEFAULT_SRC="git+https://github.com/Saivinay24/leel"
+# A tarball, not git+https: pip fetches it itself, so a Mac with no git (no
+# Xcode Command Line Tools) installs without a system dialog in the way.
+DEFAULT_SRC="https://github.com/Saivinay24/leel/archive/refs/heads/main.tar.gz"
 APP_NAME="Leel"
 MIN_PY_MINOR=10
 
