@@ -100,6 +100,7 @@ def _tick_until(loop, want, timeout=3.0):
 # ------------------------------------------------ bug 1: stuck on "speaking"
 
 def test_speaking_ends_when_the_audio_does(vl):
+    pytest.importorskip("numpy")  # speech playback needs the voice extra
     """The reported bug: reply finished, orb still said speaking."""
     vl._on_event("p", {"kind": "user", "text": "hello"})
     vl._say("all done.")
@@ -127,6 +128,7 @@ def test_speaking_survives_the_gap_between_sentences(vl):
 
 
 def test_state_returns_to_working_if_the_turn_is_still_running(vl):
+    pytest.importorskip("numpy")  # speech playback needs the voice extra
     vl._on_event("p", {"kind": "user", "text": "do a big thing"})
     vl._say("on it.")
     vl.speaker.finish_playback()

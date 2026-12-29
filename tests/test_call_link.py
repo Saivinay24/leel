@@ -6,8 +6,10 @@ import subprocess
 import time
 from pathlib import Path
 
-import numpy as np
 import pytest
+
+# These need the microphone packages (the voice extra). Without them, skip.
+np = pytest.importorskip("numpy")
 
 pytest.importorskip("aiohttp")
 

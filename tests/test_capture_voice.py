@@ -15,8 +15,10 @@ import queue
 import threading
 import time
 
-import numpy as np
 import pytest
+
+# These need the microphone packages (the voice extra). Without them, skip.
+np = pytest.importorskip("numpy")
 
 from leel.voice.voice_loop import MIC_BLOCK, PTT_MIN_SAMPLES, PTT_TAIL_S, VoiceLoop
 

@@ -359,6 +359,7 @@ def test_downloads_verify_certificates_via_certifi():
     """python.org's Python ships no CA store, so its bundled OpenSSL fails
     every https fetch with CERTIFICATE_VERIFY_FAILED on a healthy network.
     certifi is already here as a faster-whisper dependency."""
+    pytest.importorskip("certifi")  # comes with the voice extra
     ctx = models._ssl_context()
     assert ctx is not None
     import ssl

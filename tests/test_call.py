@@ -4,8 +4,10 @@ import json
 import threading
 import time
 
-import numpy as np
 import pytest
+
+# These need the microphone packages (the voice extra). Without them, skip.
+np = pytest.importorskip("numpy")
 
 from leel.voice import call as C
 

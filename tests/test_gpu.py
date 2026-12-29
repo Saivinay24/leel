@@ -68,6 +68,7 @@ def test_kokoro_untouched_without_weights(monkeypatch):
 
 
 def test_kokoro_gpu_error_falls_back_for_good(monkeypatch):
+    pytest.importorskip("numpy")  # the voice extra
     monkeypatch.setattr(gpu, "available", lambda: True)
 
     class Model:
