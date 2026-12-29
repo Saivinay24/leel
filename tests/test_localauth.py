@@ -62,7 +62,9 @@ def test_wrong_token_is_403_as_query_cookie_or_header(phone_cfg):
         dash = _dash()
         async with TestClient(TestServer(dash.app)) as c:
             name = localauth.cookie_name(c.server.port)
-            bad = "x" + dash.local_token[1:]
+            # One character changed. Never the same one: a token that began with "x"
+            # made this the right token, about one run in sixty-four.
+            bad = ("y" if dash.local_token[0] == "x" else "x") + dash.local_token[1:]
             q = await c.get(f"/?t={bad}")
             ck = await c.get("/", headers={"Cookie": f"{name}={bad}"})
             hd = await c.get("/", headers={"X-Mem-Token": bad})
